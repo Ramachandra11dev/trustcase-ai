@@ -3,25 +3,36 @@ FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     BROWSER_HEADLESS=true \
-    PORT=8000
+    PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
+    DATA_DIR=/data \
+    PORT=7860
 
 WORKDIR /app
 
-# Install Python dependencies first for better Docker layer caching
+# Create a non-root user (UID 1000 matches Hugging Face Spaces runtime requirement)
+RUN useradd -m -u 1000 appuser
+
+# Install Python dependencies first for layer caching
 COPY requirements.txt .
 RUN pip install --no-cache-dir --upgrade pip \
     && pip install --no-cache-dir -r requirements.txt
 
-# Install Playwright's bundled Chromium + all required Linux system libraries
-RUN playwright install --with-deps chromium
+# Install Playwright Chromium + system libraries into a shared readable path (/ms-playwright)
+RUN mkdir -p /ms-playwright \
+    && playwright install --with-deps chromium \
+    && chmod -R a+rX /ms-playwright
 
 # Copy application source
-COPY app ./app
+COPY --chown=appuser:appuser app ./app
 
-# Create default writable storage directories (overridden by DATA_DIR=/var/data when a disk is mounted)
-RUN mkdir -p /app/screenshots /app/reports
+# Create writable data directories for SQLite, screenshots, and PDF reports
+RUN mkdir -p /data/screenshots /data/reports /app/screenshots /app/reports \
+    && chown -R appuser:appuser /data /app \
+    && chmod -R 775 /data /app/screenshots /app/reports
 
-EXPOSE 8000
+USER appuser
 
-# Honor Render's dynamically injected $PORT
-CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
+EXPOSE 7860
+
+# Honors HF Spaces (7860) and Render ($PORT) automatically
+CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-7860}"]
