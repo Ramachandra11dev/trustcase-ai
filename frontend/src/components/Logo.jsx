@@ -1,32 +1,35 @@
-export function Logo() {
+export function Logo({ compact = false }) {
   return (
     <div className="flex items-center gap-2.5 select-none">
-      <svg
-        width="22"
-        height="22"
-        viewBox="0 0 24 24"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
+      <div
+        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full shadow-[0_2px_8px_rgba(104,85,217,0.28)]"
+        style={{
+          background:
+            "radial-gradient(circle at 30% 25%, #8EA8FF 0%, #6855D9 52%, #4F8DF7 100%)",
+        }}
         aria-hidden="true"
-        className="shrink-0"
       >
-        <path
-          d="M12 2.5L4.5 5.6V11.3C4.5 16.05 7.7 20.43 12 21.75C16.3 20.43 19.5 16.05 19.5 11.3V5.6L12 2.5Z"
-          stroke="#8875FF"
-          strokeWidth="1.9"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M8.8 12.1L11 14.3L15.4 9.7"
-          stroke="#F5F5F7"
-          strokeWidth="1.9"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-      <span className="text-[14px] font-semibold tracking-[0.04em] text-[#F5F5F7]">
-        TRUSTCASE AI
-      </span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+          <path
+            d="M12 3.2L5.5 6.1V11.3C5.5 15.6 8.3 19.4 12 20.6C15.7 19.4 18.5 15.6 18.5 11.3V6.1L12 3.2Z"
+            stroke="#FFFFFF"
+            strokeWidth="2"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M9.1 12L11.1 14L15 10"
+            stroke="#FFFFFF"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </div>
+      {!compact && (
+        <span className="text-[14px] font-semibold tracking-[-0.01em] text-[#172033]">
+          TRUSTCASE <span className="text-[#6855D9]">AI</span>
+        </span>
+      )}
     </div>
   );
 }

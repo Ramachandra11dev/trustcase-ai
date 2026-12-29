@@ -67,29 +67,31 @@ export function TestRuns({ onSelectRun }) {
       {error && <Notification type="error" message={error} className="mb-5" />}
 
       {runs.length === 0 ? (
-        <EmptyState
-          icon={Clock}
-          title="No test runs yet"
-          description="Start your first website test to track explorations, executions, and results."
-          actionLabel="New Test"
-          actionTo="/new-test"
-        />
+        <div className="tc-card">
+          <EmptyState
+            icon={Clock}
+            title="No test runs yet"
+            description="Start your first website test to track explorations, executions, and results."
+            actionLabel="New Test"
+            actionTo="/new-test"
+          />
+        </div>
       ) : (
         <div className="space-y-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <div className="relative flex-1 max-w-sm">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#636A79]" />
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#98A2B3]" />
               <Input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search by project, URL, or run ID..."
-                className="pl-9"
+                className="rounded-full pl-10"
               />
             </div>
             <Select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="sm:w-44"
+              className="rounded-full sm:w-44"
               aria-label="Filter runs by status"
             >
               <option value="">All Statuses</option>
@@ -98,6 +100,7 @@ export function TestRuns({ onSelectRun }) {
               <option value="explored">Explored</option>
               <option value="tests_ready">Tests Ready</option>
               <option value="executing">Executing</option>
+              <option value="cancelled">Cancelled</option>
               <option value="failed">Failed</option>
             </Select>
           </div>
@@ -108,16 +111,18 @@ export function TestRuns({ onSelectRun }) {
                 key: "id",
                 label: "Run",
                 render: (r) => (
-                  <span className="font-mono text-[12px] text-[#9299A8]">#{r.id}</span>
+                  <span className="font-mono text-[12px] font-medium text-[#6855D9]">
+                    #{r.id}
+                  </span>
                 ),
               },
               {
                 key: "project_name",
-                label: "Website",
+                label: "Project",
                 render: (r) => (
                   <div>
-                    <p className="font-medium text-[#F5F5F7]">{r.project_name}</p>
-                    <p className="text-[11px] text-[#9299A8] truncate max-w-[240px]">
+                    <p className="font-medium text-[#172033]">{r.project_name}</p>
+                    <p className="text-[11px] text-[#778196] truncate max-w-[240px]">
                       {r.project_url}
                     </p>
                   </div>
@@ -129,20 +134,13 @@ export function TestRuns({ onSelectRun }) {
                 render: (r) => <StatusBadge value={r.status} />,
               },
               {
-                key: "pages_count",
-                label: "Pages",
-                render: (r) => (
-                  <span className="font-mono text-[12px] text-[#9299A8]">{r.pages_count}</span>
-                ),
-              },
-              {
                 key: "tests",
                 label: "Pass / Fail",
                 render: (r) => (
-                  <span className="font-mono text-[12px]">
-                    <span className="text-[#35B879]">{r.passed_count}</span>
-                    <span className="text-[#636A79]"> / </span>
-                    <span className="text-[#E45B65]">{r.failed_count}</span>
+                  <span className="font-mono text-[12px] font-medium">
+                    <span className="text-[#16A36A]">{r.passed_count}</span>
+                    <span className="text-[#98A2B3]"> / </span>
+                    <span className="text-[#DC4C5A]">{r.failed_count}</span>
                   </span>
                 ),
               },
@@ -150,38 +148,40 @@ export function TestRuns({ onSelectRun }) {
                 key: "bugs_count",
                 label: "Bugs",
                 render: (r) => (
-                  <span className="font-mono text-[12px] text-[#9299A8]">{r.bugs_count}</span>
-                ),
-              },
-              {
-                key: "duration_seconds",
-                label: "Duration",
-                render: (r) => (
-                  <span className="font-mono text-[12px] text-[#9299A8]">
-                    {r.duration_seconds}s
+                  <span className="rounded-full border border-[#E8ECF2] bg-[#F8FAFC] px-2 py-0.5 font-mono text-[11px] text-[#172033]">
+                    {r.bugs_count}
                   </span>
                 ),
               },
               {
                 key: "action",
-                label: "",
+                label: "Action",
                 align: "right",
                 render: (r) => (
-                  <div className="flex items-center justify-end gap-3 text-[12px]">
-                    <button
-                      type="button"
+                  <div className="flex items-center justify-end gap-2">
+                    <Button
+                      variant="secondary"
+                      size="xs"
                       onClick={(e) => {
                         e.stopPropagation();
                         onSelectRun(r.id);
                         navigate("/exploration");
                       }}
-                      className="text-[#9299A8] hover:text-[#F5F5F7]"
                     >
                       Explore
-                    </button>
-                    <span className="inline-flex items-center gap-1 text-[#8875FF]">
-                      Open <ArrowRight className="h-3.5 w-3.5" />
-                    </span>
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="xs"
+                      className="text-[#6855D9]"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openRun(r);
+                      }}
+                    >
+                      <span>Open</span>
+                      <ArrowRight className="h-3 w-3" />
+                    </Button>
                   </div>
                 ),
               },

@@ -1,17 +1,17 @@
 import { AlertCircle, CheckCircle2, Info, X } from "lucide-react";
 
 const STYLES = {
-  error: "border-[#E45B65]/35 bg-[#E45B65]/10 text-[#F5F5F7]",
-  success: "border-[#35B879]/35 bg-[#35B879]/10 text-[#F5F5F7]",
-  info: "border-[#222633] bg-[#10141D] text-[#9299A8]",
-  warning: "border-[#D99B43]/35 bg-[#D99B43]/10 text-[#F5F5F7]",
+  error: "border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]",
+  success: "border-[#BBF7D0] bg-[#F0FDF4] text-[#14532D]",
+  info: "border-[#E8ECF2] bg-[#FFFFFF] text-[#475569]",
+  warning: "border-[#FDE68A] bg-[#FFFBEB] text-[#92400E]",
 };
 
 const ICONS = {
-  error: { Icon: AlertCircle, color: "text-[#E45B65]" },
-  success: { Icon: CheckCircle2, color: "text-[#35B879]" },
-  info: { Icon: Info, color: "text-[#8875FF]" },
-  warning: { Icon: AlertCircle, color: "text-[#D99B43]" },
+  error: { Icon: AlertCircle, color: "text-[#DC4C5A]" },
+  success: { Icon: CheckCircle2, color: "text-[#16A36A]" },
+  info: { Icon: Info, color: "text-[#6855D9]" },
+  warning: { Icon: AlertCircle, color: "text-[#D99024]" },
 };
 
 export function Notification({ type = "info", message, onDismiss, className = "" }) {
@@ -19,7 +19,9 @@ export function Notification({ type = "info", message, onDismiss, className = ""
   const { Icon, color } = ICONS[type] || ICONS.info;
   return (
     <div
-      className={`flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-[13px] ${STYLES[type] || STYLES.info} ${className}`}
+      className={`flex items-start gap-2.5 rounded-xl border px-4 py-3 text-[13px] shadow-[0_1px_2px_rgba(23,32,51,0.03)] ${
+        STYLES[type] || STYLES.info
+      } ${className}`}
       role={type === "error" ? "alert" : "status"}
     >
       <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${color}`} />
@@ -28,7 +30,7 @@ export function Notification({ type = "info", message, onDismiss, className = ""
         <button
           type="button"
           onClick={onDismiss}
-          className="text-[#9299A8] hover:text-[#F5F5F7]"
+          className="rounded-full p-0.5 text-[#778196] transition-colors hover:bg-black/5 hover:text-[#172033]"
           aria-label="Dismiss message"
         >
           <X className="h-3.5 w-3.5" />

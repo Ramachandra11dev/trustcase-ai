@@ -58,13 +58,15 @@ export function Retesting({ onRunsChanged }) {
         {error && <Notification type="error" message={error} className="mb-5" />}
 
         {bugs.length === 0 ? (
-          <EmptyState
-            icon={RefreshCw}
-            title="No bugs to retest"
-            description="Detected bugs appear here once a test execution fails."
-            actionLabel="Bug Reports"
-            actionTo="/bugs"
-          />
+          <div className="tc-card">
+            <EmptyState
+              icon={RefreshCw}
+              title="No bugs to retest"
+              description="Detected bugs appear here once a test execution fails."
+              actionLabel="Bug Reports"
+              actionTo="/bugs"
+            />
+          </div>
         ) : (
           <DataTable
             columns={[
@@ -72,13 +74,15 @@ export function Retesting({ onRunsChanged }) {
                 key: "bug_code",
                 label: "Bug ID",
                 render: (b) => (
-                  <span className="font-mono text-[12px] text-[#9299A8]">{b.bug_code}</span>
+                  <span className="font-mono text-[12px] font-medium text-[#6855D9]">
+                    {b.bug_code}
+                  </span>
                 ),
               },
               {
                 key: "title",
                 label: "Title",
-                render: (b) => <span className="font-medium text-[#F5F5F7]">{b.title}</span>,
+                render: (b) => <span className="font-medium text-[#172033]">{b.title}</span>,
               },
               {
                 key: "status",
@@ -92,7 +96,7 @@ export function Retesting({ onRunsChanged }) {
                   b.retest_history?.[0] ? (
                     <StatusBadge value={b.retest_history[0].latest_status} />
                   ) : (
-                    <span className="text-[12px] text-[#636A79]">Not retested</span>
+                    <span className="text-[12px] text-[#98A2B3]">Not retested</span>
                   ),
               },
               {
@@ -101,11 +105,11 @@ export function Retesting({ onRunsChanged }) {
                 align: "right",
                 render: (b) => (
                   <Button
-                    size="sm"
+                    size="xs"
                     onClick={() => runRetest(b.id)}
                     loading={b.status === "Retesting"}
                   >
-                    <RefreshCw className="h-3.5 w-3.5" />
+                    <RefreshCw className="h-3 w-3" />
                     <span>{b.status === "Retesting" ? "Running" : "Retest"}</span>
                   </Button>
                 ),
@@ -117,14 +121,16 @@ export function Retesting({ onRunsChanged }) {
       </div>
 
       <div className="space-y-3">
-        <h2 className="text-[14px] font-semibold text-[#F5F5F7]">Retest History</h2>
+        <h2 className="text-[15px] font-semibold text-[#172033]">Retest History</h2>
         <DataTable
           columns={[
             {
               key: "bug_code",
               label: "Bug ID",
               render: (h) => (
-                <span className="font-mono text-[12px] text-[#9299A8]">{h.bug_code}</span>
+                <span className="font-mono text-[12px] font-medium text-[#6855D9]">
+                  {h.bug_code}
+                </span>
               ),
             },
             {
@@ -146,7 +152,7 @@ export function Retesting({ onRunsChanged }) {
               key: "notes",
               label: "Notes",
               render: (h) => (
-                <span className="text-[12px] text-[#9299A8] line-clamp-1 max-w-[300px]">
+                <span className="text-[12px] text-[#778196] line-clamp-1 max-w-[300px]">
                   {h.notes}
                 </span>
               ),

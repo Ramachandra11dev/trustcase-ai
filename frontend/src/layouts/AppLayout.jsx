@@ -1,55 +1,39 @@
 import { useState } from "react";
-import { Menu, Sun } from "lucide-react";
-import { Sidebar } from "../components/Sidebar";
+import { MobileSidebar, SlimSidebar } from "../components/Sidebar";
+import { TopNav } from "../components/TopNav";
 
-export function AppLayout({ children }) {
+export function AppLayout({ children, runs, onSelectRun }) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <div className="flex min-h-screen bg-[#080A10] text-[#F5F5F7]">
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:block lg:w-60">
-        <Sidebar />
-      </aside>
+    <div className="flex min-h-screen flex-col bg-[#F8FAFC] text-[#172033]">
+      {/* Horizontal Top Bar */}
+      <TopNav
+        onOpenMobile={() => setMobileOpen(true)}
+        runs={runs}
+        onSelectRun={onSelectRun}
+      />
 
       {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-40 lg:hidden">
+        <div className="fixed inset-0 z-50 lg:hidden">
           <div
-            className="fixed inset-0 bg-black/70"
+            className="fixed inset-0 bg-[#172033]/35 backdrop-blur-[2px]"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="fixed inset-y-0 left-0 w-60">
-            <Sidebar
+          <div className="fixed inset-y-0 left-0 w-64 shadow-xl">
+            <MobileSidebar
               onNavigate={() => setMobileOpen(false)}
               onCloseMobile={() => setMobileOpen(false)}
             />
-          </aside>
+          </div>
         </div>
       )}
 
-      {/* Main Content Area */}
-      <div className="flex min-h-screen flex-1 flex-col lg:pl-60">
-        <header className="flex h-14 items-center justify-between px-4 sm:px-8 lg:px-12">
-          <button
-            type="button"
-            onClick={() => setMobileOpen(true)}
-            className="rounded-md p-1.5 text-[#9299A8] hover:bg-[#141824] hover:text-[#F5F5F7] lg:hidden"
-            aria-label="Open navigation"
-          >
-            <Menu className="h-5 w-5" />
-          </button>
-          <div className="hidden lg:block" />
-          <span
-            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[#9299A8]"
-            title="Dark theme active (Linear minimalist palette)"
-            aria-label="Dark theme indicator"
-          >
-            <Sun className="h-4 w-4 stroke-[1.75]" />
-          </span>
-        </header>
-
-        <main className="mx-auto w-full max-w-[1040px] flex-1 px-4 pb-16 pt-4 sm:px-8 lg:px-12">
+      {/* Body: Slim Icon Rail + Spacious Canvas */}
+      <div className="flex flex-1 min-h-0">
+        <SlimSidebar />
+        <main className="mx-auto w-full max-w-[1320px] flex-1 px-4 pb-14 pt-6 sm:px-6 lg:px-8">
           {children}
         </main>
       </div>

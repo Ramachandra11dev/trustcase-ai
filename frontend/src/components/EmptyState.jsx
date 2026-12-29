@@ -10,20 +10,20 @@ export function EmptyState({
   onAction,
 }) {
   return (
-    <div className="flex flex-col items-center justify-center py-20 px-6 text-center">
-      <div className="mb-4 text-[#636A79]">
-        <Icon className="h-9 w-9 stroke-[1.5]" />
+    <div className="flex flex-col items-center justify-center py-16 px-6 text-center">
+      <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-[#E8ECF2] bg-[#FFFFFF] text-[#778196] shadow-[0_1px_2px_rgba(23,32,51,0.04)]">
+        <Icon className="h-5 w-5 stroke-[1.75]" />
       </div>
-      <h3 className="text-[15px] font-semibold text-[#F5F5F7]">{title}</h3>
+      <h3 className="text-[15px] font-semibold text-[#172033]">{title}</h3>
       {description && (
-        <p className="mt-1.5 max-w-sm text-[13px] text-[#9299A8] leading-relaxed">
+        <p className="mt-1.5 max-w-sm text-[13px] text-[#778196] leading-relaxed">
           {description}
         </p>
       )}
       {actionLabel && actionTo && (
         <Link
           to={actionTo}
-          className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-[#8875FF] px-4 py-2 text-[13px] font-medium text-white transition-colors duration-150 hover:bg-[#7A66F5]"
+          className="tc-pill-primary mt-5 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-medium text-white transition-all duration-[180ms] active:scale-[0.97]"
         >
           <Plus className="h-4 w-4" />
           <span>{actionLabel}</span>
@@ -33,7 +33,7 @@ export function EmptyState({
         <button
           type="button"
           onClick={onAction}
-          className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-[#8875FF] px-4 py-2 text-[13px] font-medium text-white transition-colors duration-150 hover:bg-[#7A66F5]"
+          className="tc-pill-primary mt-5 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-medium text-white transition-all duration-[180ms] active:scale-[0.97]"
         >
           <span>{actionLabel}</span>
         </button>

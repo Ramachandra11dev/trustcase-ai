@@ -1,5 +1,5 @@
 const baseControl =
-  "w-full rounded-lg border border-[#222633] bg-[#0D1018] px-3.5 py-2 text-[13px] text-[#F5F5F7] placeholder-[#636A79] transition-colors duration-150 focus:border-[#8875FF] focus:outline-none disabled:opacity-50";
+  "w-full rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 py-2 text-[13px] text-[#172033] placeholder-[#98A2B3] transition-all duration-150 focus:border-[#6855D9] focus:outline-none focus:ring-2 focus:ring-[#6855D9]/15 disabled:opacity-50 disabled:bg-[#F8FAFC]";
 
 export function FormField({ label, htmlFor, hint, required = false, children }) {
   return (
@@ -7,14 +7,14 @@ export function FormField({ label, htmlFor, hint, required = false, children }) 
       {label && (
         <label
           htmlFor={htmlFor}
-          className="block text-[12px] font-medium text-[#F5F5F7]"
+          className="block text-[12px] font-medium text-[#172033]"
         >
           {label}
-          {required && <span className="ml-1 text-[#8875FF]">*</span>}
+          {required && <span className="ml-1 text-[#6855D9]">*</span>}
         </label>
       )}
       {children}
-      {hint && <p className="text-[11px] text-[#9299A8]">{hint}</p>}
+      {hint && <p className="text-[11px] text-[#778196]">{hint}</p>}
     </div>
   );
 }
@@ -29,7 +29,10 @@ export function Textarea({ className = "", ...props }) {
 
 export function Select({ className = "", children, ...props }) {
   return (
-    <select className={`${baseControl} cursor-pointer ${className}`} {...props}>
+    <select
+      className={`${baseControl} cursor-pointer ${className}`}
+      {...props}
+    >
       {children}
     </select>
   );

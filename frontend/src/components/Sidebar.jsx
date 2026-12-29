@@ -1,120 +1,115 @@
-import { Link, NavLink } from "react-router-dom";
+import { NavLink } from "react-router-dom";
 import {
   BarChart2,
   Bug,
-  ChevronDown,
   Clock,
+  FolderKanban,
   Home,
-  List,
-  Play,
+  ListChecks,
+  Plus,
   Settings,
   X,
 } from "lucide-react";
 import { Logo } from "./Logo";
 
-const PRIMARY_NAV = [
+export const NAV_ITEMS = [
   { to: "/", label: "Overview", icon: Home, end: true },
-  { to: "/new-test", label: "New Test", icon: Play },
+  { to: "/projects", label: "Projects", icon: FolderKanban },
   { to: "/test-runs", label: "Test Runs", icon: Clock },
-  { to: "/test-cases", label: "Test Cases", icon: List },
+  { to: "/test-cases", label: "Test Cases", icon: ListChecks },
   { to: "/bugs", label: "Bug Reports", icon: Bug },
   { to: "/reports", label: "Reports", icon: BarChart2 },
+  { to: "/settings", label: "Settings", icon: Settings },
 ];
 
-export function Sidebar({ onNavigate, onCloseMobile }) {
+/** Slim icon-only sidebar rail on desktop (mirrors reference layout). */
+export function SlimSidebar() {
   return (
-    <div className="flex h-full flex-col bg-[#0D1018] border-r border-[#222633]">
-      {/* Brand */}
-      <div className="flex h-16 items-center justify-between px-5">
-        <Link to="/" onClick={onNavigate} className="focus:outline-none">
-          <Logo />
-        </Link>
-        {onCloseMobile && (
-          <button
-            type="button"
-            onClick={onCloseMobile}
-            className="rounded-md p-1 text-[#9299A8] hover:bg-[#161A26] hover:text-[#F5F5F7] lg:hidden"
-            aria-label="Close navigation"
+    <aside
+      className="hidden lg:flex lg:w-[58px] lg:shrink-0 lg:flex-col lg:items-center lg:justify-between border-r border-[#E8ECF2] bg-[#FFFFFF] py-3"
+      aria-label="Quick navigation"
+    >
+      <nav className="flex flex-col items-center gap-1.5 pt-1">
+        {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
+          <NavLink
+            key={to}
+            to={to}
+            end={end}
+            title={label}
+            aria-label={label}
+            className={({ isActive }) =>
+              `flex h-9 w-9 items-center justify-center rounded-xl transition-all duration-150 ${
+                isActive
+                  ? "bg-[#F1EEFC] text-[#6855D9] shadow-[inset_0_0_0_1px_#E4DDFB]"
+                  : "text-[#778196] hover:bg-[#F3F6FA] hover:text-[#172033]"
+              }`
+            }
           >
-            <X className="h-4 w-4" />
-          </button>
-        )}
+            <Icon className="h-[17px] w-[17px] stroke-[1.75]" />
+          </NavLink>
+        ))}
+      </nav>
+
+      <NavLink
+        to="/new-test"
+        title="Start New Test"
+        aria-label="Start New Test"
+        className="flex h-9 w-9 items-center justify-center rounded-full border border-[#E2E8F0] bg-[#FFFFFF] text-[#172033] shadow-[0_1px_2px_rgba(23,32,51,0.04)] transition-all duration-[180ms] hover:bg-[#F1EEFC] hover:border-[#DDD6FE] hover:text-[#6855D9] active:scale-[0.95]"
+      >
+        <Plus className="h-4 w-4 stroke-[2]" />
+      </NavLink>
+    </aside>
+  );
+}
+
+/** Labelled navigation drawer for tablet/mobile viewports. */
+export function MobileSidebar({ onNavigate, onCloseMobile }) {
+  return (
+    <div className="flex h-full flex-col bg-[#FFFFFF] border-r border-[#E8ECF2]">
+      <div className="flex h-14 items-center justify-between border-b border-[#E8ECF2] px-4">
+        <NavLink to="/" onClick={onNavigate} className="focus:outline-none">
+          <Logo />
+        </NavLink>
+        <button
+          type="button"
+          onClick={onCloseMobile}
+          className="flex h-8 w-8 items-center justify-center rounded-full text-[#778196] hover:bg-[#F3F6FA] hover:text-[#172033]"
+          aria-label="Close navigation"
+        >
+          <X className="h-4 w-4" />
+        </button>
       </div>
 
-      {/* Primary Navigation */}
-      <nav className="flex-1 px-3 pt-4 space-y-1 overflow-y-auto" aria-label="Main navigation">
-        {PRIMARY_NAV.map(({ to, label, icon: Icon, end }) => (
+      <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1" aria-label="Mobile navigation">
+        {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
           <NavLink
             key={to}
             to={to}
             end={end}
             onClick={onNavigate}
             className={({ isActive }) =>
-              `flex items-center gap-3 rounded-lg px-3 py-2 text-[13px] font-medium transition-colors duration-150 ${
+              `flex items-center gap-3 rounded-full px-3.5 py-2 text-[13px] font-medium transition-colors duration-150 ${
                 isActive
-                  ? "bg-[#19162D] text-[#F5F5F7]"
-                  : "text-[#9299A8] hover:bg-[#141824] hover:text-[#F5F5F7]"
+                  ? "bg-[#F1EEFC] text-[#6855D9]"
+                  : "text-[#778196] hover:bg-[#F3F6FA] hover:text-[#172033]"
               }`
             }
           >
-            {({ isActive }) => (
-              <>
-                <Icon
-                  className={`h-4 w-4 shrink-0 stroke-[1.75] ${
-                    isActive ? "text-[#8875FF]" : "text-[#9299A8]"
-                  }`}
-                />
-                <span>{label}</span>
-              </>
-            )}
+            <Icon className="h-4 w-4 shrink-0 stroke-[1.75]" />
+            <span>{label}</span>
           </NavLink>
         ))}
-
-        {/* Divider before Settings */}
-        <div className="my-4 border-t border-[#222633]" />
-
-        <NavLink
-          to="/settings"
-          onClick={onNavigate}
-          className={({ isActive }) =>
-            `flex items-center gap-3 rounded-lg px-3 py-2 text-[13px] font-medium transition-colors duration-150 ${
-              isActive
-                ? "bg-[#19162D] text-[#F5F5F7]"
-                : "text-[#9299A8] hover:bg-[#141824] hover:text-[#F5F5F7]"
-            }`
-          }
-        >
-          {({ isActive }) => (
-            <>
-              <Settings
-                className={`h-4 w-4 shrink-0 stroke-[1.75] ${
-                  isActive ? "text-[#8875FF]" : "text-[#9299A8]"
-                }`}
-              />
-              <span>Settings</span>
-            </>
-          )}
-        </NavLink>
       </nav>
 
-      {/* Profile Footer */}
-      <div className="border-t border-[#222633] px-4 py-4">
-        <Link
-          to="/settings"
+      <div className="border-t border-[#E8ECF2] p-4">
+        <NavLink
+          to="/new-test"
           onClick={onNavigate}
-          className="flex items-center justify-between gap-2.5 rounded-lg px-1 py-1.5 transition-colors hover:bg-[#141824]"
+          className="tc-pill-primary flex w-full items-center justify-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-medium text-white"
         >
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#D1D5DB] text-[11px] font-semibold text-[#0D1018]">
-              RM
-            </div>
-            <span className="truncate text-[13px] font-medium text-[#F5F5F7]">
-              Ramachandra
-            </span>
-          </div>
-          <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#9299A8]" />
-        </Link>
-        <p className="mt-2 px-1 text-[11px] text-[#636A79]">v1.0.0</p>
+          <Plus className="h-4 w-4" />
+          <span>Start Testing</span>
+        </NavLink>
       </div>
     </div>
   );

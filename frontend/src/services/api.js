@@ -42,6 +42,8 @@ export const api = {
   dashboard: () => request("/dashboard"),
   resetDashboard: () => request("/dashboard/reset", { method: "POST" }),
   listProjects: () => request("/projects"),
+  createProject: (payload) =>
+    request("/projects", { method: "POST", body: JSON.stringify(payload) }),
   listRuns: () => request("/test-runs"),
   getRun: (runId) => request(`/test-runs/${runId}`),
   createRun: (payload) =>

@@ -1,71 +1,62 @@
-const DOT_COLORS = {
-  passed: "bg-[#35B879]",
-  verified: "bg-[#35B879]",
-  "verified fixed": "bg-[#35B879]",
-  completed: "bg-[#35B879]",
-  approved: "bg-[#35B879]",
+const STYLES = {
+  passed: { dot: "bg-[#16A36A]", badge: "bg-[#ECFDF5] text-[#128054] border-[#D1FAE5]" },
+  verified: { dot: "bg-[#16A36A]", badge: "bg-[#ECFDF5] text-[#128054] border-[#D1FAE5]" },
+  "verified fixed": { dot: "bg-[#16A36A]", badge: "bg-[#ECFDF5] text-[#128054] border-[#D1FAE5]" },
+  completed: { dot: "bg-[#16A36A]", badge: "bg-[#ECFDF5] text-[#128054] border-[#D1FAE5]" },
+  approved: { dot: "bg-[#16A36A]", badge: "bg-[#ECFDF5] text-[#128054] border-[#D1FAE5]" },
+  fixed: { dot: "bg-[#16A36A]", badge: "bg-[#ECFDF5] text-[#128054] border-[#D1FAE5]" },
+  "true positive": { dot: "bg-[#16A36A]", badge: "bg-[#ECFDF5] text-[#128054] border-[#D1FAE5]" },
+  "true negative": { dot: "bg-[#16A36A]", badge: "bg-[#ECFDF5] text-[#128054] border-[#D1FAE5]" },
 
-  failed: "bg-[#E45B65]",
-  reopened: "bg-[#E45B65]",
-  "still unresolved": "bg-[#E45B65]",
-  open: "bg-[#E45B65]",
-  critical: "bg-[#E45B65]",
+  failed: { dot: "bg-[#DC4C5A]", badge: "bg-[#FEF2F2] text-[#C03645] border-[#FECACA]" },
+  reopened: { dot: "bg-[#DC4C5A]", badge: "bg-[#FEF2F2] text-[#C03645] border-[#FECACA]" },
+  "still unresolved": { dot: "bg-[#DC4C5A]", badge: "bg-[#FEF2F2] text-[#C03645] border-[#FECACA]" },
+  open: { dot: "bg-[#DC4C5A]", badge: "bg-[#FEF2F2] text-[#C03645] border-[#FECACA]" },
+  critical: { dot: "bg-[#DC4C5A]", badge: "bg-[#FEF2F2] text-[#C03645] border-[#FECACA]" },
+  "confirmed bug": { dot: "bg-[#DC4C5A]", badge: "bg-[#FEF2F2] text-[#C03645] border-[#FECACA]" },
+  "false positive": { dot: "bg-[#DC4C5A]", badge: "bg-[#FEF2F2] text-[#C03645] border-[#FECACA]" },
+  "false negative": { dot: "bg-[#DC4C5A]", badge: "bg-[#FEF2F2] text-[#C03645] border-[#FECACA]" },
 
-  high: "bg-[#D99B43]",
-  medium: "bg-[#D99B43]",
-  "needs review": "bg-[#D99B43]",
-  "needs investigation": "bg-[#D99B43]",
-  paused: "bg-[#D99B43]",
-  cancelled: "bg-[#636A79]",
-  retesting: "bg-[#8875FF]",
-  fixed: "bg-[#35B879]",
+  high: { dot: "bg-[#D99024]", badge: "bg-[#FFFBEB] text-[#B46E10] border-[#FDE68A]" },
+  medium: { dot: "bg-[#D99024]", badge: "bg-[#FFFBEB] text-[#B46E10] border-[#FDE68A]" },
+  "needs review": { dot: "bg-[#D99024]", badge: "bg-[#FFFBEB] text-[#B46E10] border-[#FDE68A]" },
+  "needs investigation": { dot: "bg-[#D99024]", badge: "bg-[#FFFBEB] text-[#B46E10] border-[#FDE68A]" },
+  paused: { dot: "bg-[#D99024]", badge: "bg-[#FFFBEB] text-[#B46E10] border-[#FDE68A]" },
+  "potential bug": { dot: "bg-[#D99024]", badge: "bg-[#FFFBEB] text-[#B46E10] border-[#FDE68A]" },
+  "environment or network error": { dot: "bg-[#D99024]", badge: "bg-[#FFFBEB] text-[#B46E10] border-[#FDE68A]" },
 
-  exploring: "bg-[#8875FF]",
-  explored: "bg-[#8875FF]",
-  generating_tests: "bg-[#8875FF]",
-  tests_ready: "bg-[#8875FF]",
-  executing: "bg-[#8875FF]",
-  running: "bg-[#8875FF]",
+  exploring: { dot: "bg-[#4F8DF7]", badge: "bg-[#EFF6FF] text-[#2F6CE0] border-[#DBEAFE]" },
+  explored: { dot: "bg-[#6855D9]", badge: "bg-[#F4F1FD] text-[#5B47CA] border-[#E4DDFB]" },
+  generating_tests: { dot: "bg-[#6855D9]", badge: "bg-[#F4F1FD] text-[#5B47CA] border-[#E4DDFB]" },
+  tests_ready: { dot: "bg-[#6855D9]", badge: "bg-[#F4F1FD] text-[#5B47CA] border-[#E4DDFB]" },
+  executing: { dot: "bg-[#4F8DF7]", badge: "bg-[#EFF6FF] text-[#2F6CE0] border-[#DBEAFE]" },
+  running: { dot: "bg-[#4F8DF7]", badge: "bg-[#EFF6FF] text-[#2F6CE0] border-[#DBEAFE]" },
+  retesting: { dot: "bg-[#6855D9]", badge: "bg-[#F4F1FD] text-[#5B47CA] border-[#E4DDFB]" },
 
-  "automation error": "bg-[#9299A8]",
-  "environment or network error": "bg-[#D99B43]",
-  "confirmed bug": "bg-[#E45B65]",
-  "potential bug": "bg-[#D99B43]",
-  "true positive": "bg-[#35B879]",
-  "true negative": "bg-[#35B879]",
-  "false positive": "bg-[#E45B65]",
-  "false negative": "bg-[#E45B65]",
-  blocked: "bg-[#9299A8]",
-  skipped: "bg-[#636A79]",
-  pending: "bg-[#636A79]",
-  created: "bg-[#636A79]",
-  low: "bg-[#636A79]",
+  cancelled: { dot: "bg-[#98A2B3]", badge: "bg-[#F1F5F9] text-[#64748B] border-[#E2E8F0]" },
+  skipped: { dot: "bg-[#98A2B3]", badge: "bg-[#F1F5F9] text-[#64748B] border-[#E2E8F0]" },
+  pending: { dot: "bg-[#98A2B3]", badge: "bg-[#F1F5F9] text-[#64748B] border-[#E2E8F0]" },
+  created: { dot: "bg-[#98A2B3]", badge: "bg-[#F1F5F9] text-[#64748B] border-[#E2E8F0]" },
+  blocked: { dot: "bg-[#98A2B3]", badge: "bg-[#F1F5F9] text-[#64748B] border-[#E2E8F0]" },
+  low: { dot: "bg-[#98A2B3]", badge: "bg-[#F1F5F9] text-[#64748B] border-[#E2E8F0]" },
+  "automation error": { dot: "bg-[#778196]", badge: "bg-[#F1F5F9] text-[#475569] border-[#E2E8F0]" },
 };
 
-const TEXT_COLORS = {
-  passed: "text-[#35B879]",
-  verified: "text-[#35B879]",
-  completed: "text-[#35B879]",
-  failed: "text-[#E45B65]",
-  reopened: "text-[#E45B65]",
-  open: "text-[#E45B65]",
-  critical: "text-[#E45B65]",
-  exploring: "text-[#8875FF]",
-  executing: "text-[#8875FF]",
-  generating_tests: "text-[#8875FF]",
-  retesting: "text-[#8875FF]",
-  running: "text-[#8875FF]",
+const DEFAULT_STYLE = {
+  dot: "bg-[#98A2B3]",
+  badge: "bg-[#F1F5F9] text-[#64748B] border-[#E2E8F0]",
 };
 
 export function StatusBadge({ value }) {
   if (!value) return null;
   const key = String(value).toLowerCase();
-  const dot = DOT_COLORS[key] || "bg-[#636A79]";
-  const text = TEXT_COLORS[key] || "text-[#9299A8]";
+  const s = STYLES[key] || DEFAULT_STYLE;
   const label = String(value).replace(/_/g, " ");
   return (
-    <span className={`inline-flex items-center gap-1.5 text-[12px] font-medium capitalize whitespace-nowrap ${text}`}>
-      <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${dot}`} />
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium capitalize whitespace-nowrap ${s.badge}`}
+    >
+      <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${s.dot}`} />
       <span>{label}</span>
     </span>
   );

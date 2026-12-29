@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Bug, RefreshCw } from "lucide-react";
+import { Bug, ChevronDown, ChevronRight, RefreshCw } from "lucide-react";
 import { api, assetUrl } from "../services/api";
 import { usePolling } from "../hooks/usePolling";
 import { PageHeader } from "../components/PageHeader";
@@ -38,6 +38,7 @@ export function BugReports({ onRunsChanged }) {
   const [severityFilter, setSeverityFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [selectedBug, setSelectedBug] = useState(null);
+  const [showTech, setShowTech] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(true);
@@ -103,7 +104,7 @@ export function BugReports({ onRunsChanged }) {
               <Select
                 value={severityFilter}
                 onChange={(e) => setSeverityFilter(e.target.value)}
-                className="!w-36"
+                className="rounded-full !w-36"
                 aria-label="Filter by severity"
               >
                 <option value="">All Severities</option>
@@ -115,7 +116,7 @@ export function BugReports({ onRunsChanged }) {
               <Select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="!w-36"
+                className="rounded-full !w-40"
                 aria-label="Filter by status"
               >
                 <option value="">All Statuses</option>
@@ -130,15 +131,15 @@ export function BugReports({ onRunsChanged }) {
         }
       />
 
-      {/* Minimal tab switcher for Bugs vs Retest History */}
-      <div className="mb-6 flex items-center gap-6 border-b border-[#222633]">
+      {/* Pill Tab Switcher */}
+      <div className="mb-5 inline-flex items-center rounded-full border border-[#E8ECF2] bg-[#FFFFFF] p-1 shadow-[0_1px_2px_rgba(23,32,51,0.03)]">
         <button
           type="button"
           onClick={() => setTab("bugs")}
-          className={`-mb-px border-b-2 pb-2.5 text-[13px] font-medium transition-colors ${
+          className={`rounded-full px-4 py-1.5 text-[12px] font-medium transition-all duration-150 ${
             tab === "bugs"
-              ? "border-[#8875FF] text-[#F5F5F7]"
-              : "border-transparent text-[#9299A8] hover:text-[#F5F5F7]"
+              ? "bg-[#F1EEFC] text-[#6855D9]"
+              : "text-[#778196] hover:text-[#172033]"
           }`}
         >
           Detected Bugs ({bugs.length})
@@ -146,28 +147,34 @@ export function BugReports({ onRunsChanged }) {
         <button
           type="button"
           onClick={() => setTab("retests")}
-          className={`-mb-px border-b-2 pb-2.5 text-[13px] font-medium transition-colors ${
+          className={`rounded-full px-4 py-1.5 text-[12px] font-medium transition-all duration-150 ${
             tab === "retests"
-              ? "border-[#8875FF] text-[#F5F5F7]"
-              : "border-transparent text-[#9299A8] hover:text-[#F5F5F7]"
+              ? "bg-[#F1EEFC] text-[#6855D9]"
+              : "text-[#778196] hover:text-[#172033]"
           }`}
         >
           Retest History ({retests.length})
         </button>
       </div>
 
-      {error && <Notification type="error" message={error} onDismiss={() => setError("")} className="mb-4" />}
-      {notice && <Notification type="success" message={notice} onDismiss={() => setNotice("")} className="mb-4" />}
+      {error && (
+        <Notification type="error" message={error} onDismiss={() => setError("")} className="mb-4" />
+      )}
+      {notice && (
+        <Notification type="success" message={notice} onDismiss={() => setNotice("")} className="mb-4" />
+      )}
 
       {tab === "bugs" ? (
         bugs.length === 0 ? (
-          <EmptyState
-            icon={Bug}
-            title="No bugs found"
-            description="Run a test suite to detect defects and collect screenshot evidence."
-            actionLabel="New Test"
-            actionTo="/new-test"
-          />
+          <div className="tc-card">
+            <EmptyState
+              icon={Bug}
+              title="No bugs found"
+              description="Run a test suite to detect defects and collect screenshot evidence."
+              actionLabel="New Test"
+              actionTo="/new-test"
+            />
+          </div>
         ) : (
           <DataTable
             columns={[
@@ -175,16 +182,23 @@ export function BugReports({ onRunsChanged }) {
                 key: "bug_code",
                 label: "Bug ID",
                 render: (b) => (
-                  <span className="font-mono text-[12px] text-[#9299A8]">{b.bug_code}</span>
+                  <span className="font-mono text-[12px] font-medium text-[#6855D9]">
+                    {b.bug_code}
+                  </span>
                 ),
               },
               {
                 key: "title",
                 label: "Title",
                 render: (b) => (
-                  <p className="font-medium text-[#F5F5F7] line-clamp-1 max-w-[300px]">
-                    {b.title}
-                  </p>
+                  <div>
+                    <p className="font-medium text-[#172033] line-clamp-1 max-w-[290px]">
+                      {b.title}
+                    </p>
+                    <p className="text-[11px] text-[#778196] truncate max-w-[220px]">
+                      {b.project_name} · {b.test_code}
+                    </p>
+                  </div>
                 ),
               },
               {
@@ -196,21 +210,12 @@ export function BugReports({ onRunsChanged }) {
                 key: "verification_status",
                 label: "Verification",
                 render: (b) => (
-                  <div className="flex flex-col">
+                  <div className="flex flex-col items-start">
                     <StatusBadge value={b.verification_status || "Potential bug"} />
-                    <span className="mt-0.5 font-mono text-[10px] text-[#636A79]">
+                    <span className="mt-1 font-mono text-[10px] text-[#98A2B3]">
                       {b.confidence_score || 0}% confidence
                     </span>
                   </div>
-                ),
-              },
-              {
-                key: "affected_page",
-                label: "Affected Page",
-                render: (b) => (
-                  <span className="block max-w-[180px] truncate text-[12px] text-[#9299A8]">
-                    {b.affected_page}
-                  </span>
                 ),
               },
               {
@@ -223,14 +228,17 @@ export function BugReports({ onRunsChanged }) {
                 label: "Date",
                 align: "right",
                 render: (b) => (
-                  <span className="text-[12px] text-[#9299A8] whitespace-nowrap">
+                  <span className="text-[12px] text-[#778196] whitespace-nowrap">
                     {formatDate(b.created_at)}
                   </span>
                 ),
               },
             ]}
             rows={bugs}
-            onRowClick={(b) => setSelectedBug(b)}
+            onRowClick={(b) => {
+              setSelectedBug(b);
+              setShowTech(false);
+            }}
           />
         )
       ) : (
@@ -240,7 +248,9 @@ export function BugReports({ onRunsChanged }) {
               key: "bug_code",
               label: "Bug ID",
               render: (r) => (
-                <span className="font-mono text-[12px] text-[#9299A8]">{r.bug_code}</span>
+                <span className="font-mono text-[12px] font-medium text-[#6855D9]">
+                  {r.bug_code}
+                </span>
               ),
             },
             {
@@ -262,7 +272,7 @@ export function BugReports({ onRunsChanged }) {
               key: "notes",
               label: "Notes",
               render: (r) => (
-                <span className="text-[12px] text-[#9299A8] line-clamp-1 max-w-[320px]">
+                <span className="text-[12px] text-[#778196] line-clamp-1 max-w-[320px]">
                   {r.notes}
                 </span>
               ),
@@ -272,7 +282,7 @@ export function BugReports({ onRunsChanged }) {
               label: "Duration",
               align: "right",
               render: (r) => (
-                <span className="font-mono text-[12px] text-[#9299A8]">{r.duration_ms}ms</span>
+                <span className="font-mono text-[12px] text-[#98A2B3]">{r.duration_ms}ms</span>
               ),
             },
           ]}
@@ -281,7 +291,7 @@ export function BugReports({ onRunsChanged }) {
         />
       )}
 
-      {/* Minimal Detailed Bug Modal */}
+      {/* Detailed Bug Modal with Expandable Technical Logs */}
       <Modal
         open={Boolean(selectedBug)}
         onClose={() => setSelectedBug(null)}
@@ -291,20 +301,20 @@ export function BugReports({ onRunsChanged }) {
       >
         {selectedBug && (
           <div className="space-y-5 text-[13px]">
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#222633]">
-              <div className="flex items-center gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#E8ECF2]">
+              <div className="flex flex-wrap items-center gap-2">
                 <StatusBadge value={selectedBug.severity} />
                 <StatusBadge value={selectedBug.verification_status || "Potential bug"} />
                 <StatusBadge value={selectedBug.status} />
-                <span className="font-mono text-[11px] text-[#9299A8]">
-                  {selectedBug.confidence_score || 0}% · {selectedBug.reproduced_count || 1}x repro
+                <span className="font-mono text-[11px] text-[#778196] ml-1">
+                  {selectedBug.confidence_score || 0}% · {selectedBug.reproduced_count || 1}× repro
                 </span>
               </div>
               <div className="flex items-center gap-2">
                 <Select
                   value={selectedBug.status}
                   onChange={(e) => handleStatusChange(selectedBug.id, e.target.value)}
-                  className="!w-32 !py-1.5 !text-[12px]"
+                  className="rounded-full !w-36 !py-1.5 !text-[12px]"
                   aria-label="Update bug status"
                 >
                   {STATUS_OPTIONS.map((s) => (
@@ -325,36 +335,36 @@ export function BugReports({ onRunsChanged }) {
             </div>
 
             {selectedBug.severity_rationale && (
-              <p className="text-[12px] text-[#9299A8]">
-                <span className="font-medium text-[#F5F5F7]">Severity rationale: </span>
+              <p className="text-[12px] text-[#778196]">
+                <span className="font-semibold text-[#172033]">Severity rationale: </span>
                 {selectedBug.severity_rationale}
               </p>
             )}
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="rounded-lg border border-[#222633] bg-[#0D1018] p-3.5">
-                <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[#35B879]">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="rounded-xl border border-[#D1FAE5] bg-[#ECFDF5]/60 p-3.5">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#128054]">
                   Expected Behaviour
                 </p>
-                <p className="mt-1.5 text-[12px] text-[#F5F5F7] leading-relaxed">
+                <p className="mt-1.5 text-[12px] text-[#172033] leading-relaxed">
                   {selectedBug.expected_behaviour}
                 </p>
               </div>
-              <div className="rounded-lg border border-[#222633] bg-[#0D1018] p-3.5">
-                <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[#E45B65]">
+              <div className="rounded-xl border border-[#FECACA] bg-[#FEF2F2]/60 p-3.5">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#C03645]">
                   Actual Behaviour
                 </p>
-                <p className="mt-1.5 text-[12px] text-[#F5F5F7] leading-relaxed">
+                <p className="mt-1.5 text-[12px] text-[#172033] leading-relaxed">
                   {selectedBug.actual_behaviour}
                 </p>
               </div>
             </div>
 
             <div>
-              <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.06em] text-[#9299A8]">
+              <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.05em] text-[#778196]">
                 Steps to Reproduce
               </p>
-              <ol className="space-y-1.5 rounded-lg border border-[#222633] bg-[#0D1018] p-3.5 text-[12px] text-[#F5F5F7]">
+              <ol className="space-y-1.5 rounded-xl border border-[#E8ECF2] bg-[#F8FAFC] p-4 text-[12px] text-[#172033]">
                 {(selectedBug.steps_to_reproduce || []).map((st, idx) => (
                   <li key={idx}>{st}</li>
                 ))}
@@ -363,10 +373,10 @@ export function BugReports({ onRunsChanged }) {
 
             {selectedBug.screenshot_path && (
               <div>
-                <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.06em] text-[#9299A8]">
+                <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.05em] text-[#778196]">
                   Screenshot Evidence
                 </p>
-                <div className="overflow-hidden rounded-lg border border-[#222633] bg-[#080A10]">
+                <div className="overflow-hidden rounded-xl border border-[#E8ECF2] bg-[#F8FAFC]">
                   <img
                     src={assetUrl(selectedBug.screenshot_path)}
                     alt={`Evidence for ${selectedBug.bug_code}`}
@@ -376,36 +386,46 @@ export function BugReports({ onRunsChanged }) {
               </div>
             )}
 
-            {selectedBug.console_errors?.length > 0 && (
-              <div>
-                <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.06em] text-[#9299A8]">
-                  Console Errors ({selectedBug.console_errors.length})
-                </p>
-                <div className="rounded-lg border border-[#222633] bg-[#0D1018] p-3 font-mono text-[11px] text-[#E45B65] space-y-1">
-                  {selectedBug.console_errors.map((ce, i) => (
-                    <div key={i}>{ce}</div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {selectedBug.execution_logs?.length > 0 && (
-              <div>
-                <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.06em] text-[#9299A8]">
-                  Execution Logs
-                </p>
-                <div className="max-h-40 overflow-y-auto rounded-lg border border-[#222633] bg-[#0D1018] p-3 font-mono text-[11px] text-[#9299A8] space-y-1">
-                  {selectedBug.execution_logs.map((lg, i) => (
-                    <div key={i} className={lg.status === "failed" ? "text-[#E45B65]" : ""}>
-                      {lg.order}. [{lg.action}] {lg.detail || lg.description}
-                    </div>
-                  ))}
-                </div>
+            {/* Expandable Technical Details */}
+            {(selectedBug.console_errors?.length > 0 || selectedBug.execution_logs?.length > 0) && (
+              <div className="overflow-hidden rounded-xl border border-[#E8ECF2]">
+                <button
+                  type="button"
+                  onClick={() => setShowTech((s) => !s)}
+                  className="flex w-full items-center justify-between bg-[#F8FAFC] px-4 py-2.5 text-[12px] font-medium text-[#172033] hover:bg-[#F1F5F9]"
+                >
+                  <span>Technical Logs &amp; Console Errors</span>
+                  {showTech ? (
+                    <ChevronDown className="h-4 w-4 text-[#778196]" />
+                  ) : (
+                    <ChevronRight className="h-4 w-4 text-[#778196]" />
+                  )}
+                </button>
+                {showTech && (
+                  <div className="space-y-3 border-t border-[#E8ECF2] bg-[#FFFFFF] p-4">
+                    {selectedBug.console_errors?.length > 0 && (
+                      <div className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] p-3 font-mono text-[11px] text-[#C03645] space-y-1">
+                        {selectedBug.console_errors.map((ce, i) => (
+                          <div key={i}>{ce}</div>
+                        ))}
+                      </div>
+                    )}
+                    {selectedBug.execution_logs?.length > 0 && (
+                      <div className="max-h-40 overflow-y-auto rounded-lg border border-[#E8ECF2] bg-[#F8FAFC] p-3 font-mono text-[11px] text-[#475569] space-y-1">
+                        {selectedBug.execution_logs.map((lg, i) => (
+                          <div key={i} className={lg.status === "failed" ? "text-[#DC4C5A]" : ""}>
+                            {lg.order}. [{lg.action}] {lg.detail || lg.description}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             )}
 
             {selectedBug.evidence_notes && (
-              <p className="text-[11px] text-[#9299A8]">{selectedBug.evidence_notes}</p>
+              <p className="text-[11px] text-[#778196]">{selectedBug.evidence_notes}</p>
             )}
           </div>
         )}

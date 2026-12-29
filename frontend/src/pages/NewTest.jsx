@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ChevronDown, ChevronUp, Play, ShieldAlert } from "lucide-react";
+import { ChevronDown, ChevronUp, Play, ShieldAlert, Sparkles } from "lucide-react";
 import { api } from "../services/api";
 import { PageHeader } from "../components/PageHeader";
 import { Button } from "../components/Button";
@@ -8,10 +8,10 @@ import { FormField, Input, Textarea } from "../components/FormField";
 import { Notification } from "../components/Notification";
 
 const FALLBACK_PROFILES = [
-  { key: "quick", label: "Quick Scan", summary: "Basic exploration, key links, and smoke checks." },
-  { key: "standard", label: "Standard Testing", summary: "Multiple pages, positive/negative tests, and form validation." },
-  { key: "deep", label: "Deep Testing", summary: "Recommended: Multi-step workflows, boundary cases, state checks, and bug verification." },
-  { key: "exhaustive", label: "Exhaustive Testing", summary: "Expanded exploration, deeper journeys, edge combinations, and regressions." },
+  { key: "quick", label: "Quick Scan", summary: "Basic website exploration and important functionality checks." },
+  { key: "standard", label: "Standard Testing", summary: "Multiple pages, forms and common user journeys." },
+  { key: "deep", label: "Deep Testing", summary: "Multi-step workflows, alternative paths, edge cases and failure investigation." },
+  { key: "exhaustive", label: "Exhaustive Testing", summary: "Broader scenario combinations and deeper state exploration within limits." },
 ];
 
 function getDefaultDemoUrl() {
@@ -49,9 +49,7 @@ export function NewTest({ onRunCreated }) {
       .then((res) => {
         if (res?.profiles?.length) setProfiles(res.profiles);
       })
-      .catch(() => {
-        // fallback profiles already loaded
-      });
+      .catch(() => {});
   }, []);
 
   const handleChange = (field) => (e) => {
@@ -122,24 +120,23 @@ export function NewTest({ onRunCreated }) {
   };
 
   return (
-    <div className="mx-auto max-w-[660px]">
+    <div className="mx-auto max-w-[700px]">
       <PageHeader
         title="New Test"
-        subtitle="Configure your website URL, objective, and testing depth."
+        subtitle="Configure your website URL, objective, and autonomous testing depth."
         actions={
           <Button variant="secondary" size="sm" onClick={applyDemoPreset}>
-            Load Demo Store
+            <Sparkles className="h-3.5 w-3.5 text-[#6855D9]" />
+            <span>Load Demo Store</span>
           </Button>
         }
       />
 
-      <form
-        onSubmit={handleSubmit}
-        className="space-y-4 rounded-lg border border-[#222633] bg-[#10141D] p-5"
-      >
-        {error && <Notification type="error" message={error} onDismiss={() => setError("")} />}
+      <form onSubmit={handleSubmit} className="tc-card p-6 space-y-5">
+        {error && (
+          <Notification type="error" message={error} onDismiss={() => setError("")} />
+        )}
 
-        {/* Step 1 & 2 */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <FormField label="1. Website URL" htmlFor="scan-url" required>
             <Input
@@ -163,11 +160,10 @@ export function NewTest({ onRunCreated }) {
           </FormField>
         </div>
 
-        {/* Step 3 */}
         <FormField
           label="3. Website Description (optional)"
           htmlFor="scan-desc"
-          hint="Helps the planner understand key user journeys."
+          hint="Helps the AI planner understand key user journeys."
         >
           <Textarea
             id="scan-desc"
@@ -178,7 +174,6 @@ export function NewTest({ onRunCreated }) {
           />
         </FormField>
 
-        {/* Step 4 */}
         <FormField label="4. Testing Objective" htmlFor="scan-objective">
           <Input
             id="scan-objective"
@@ -189,12 +184,9 @@ export function NewTest({ onRunCreated }) {
           />
         </FormField>
 
-        {/* Step 5: Testing Depth Selector */}
         <div className="space-y-2">
-          <p className="text-[12px] font-medium text-[#F5F5F7]">
-            5. Testing Depth
-          </p>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <p className="text-[12px] font-medium text-[#172033]">5. Testing Depth</p>
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             {profiles.map((p) => {
               const active = form.testing_depth === p.key;
               return (
@@ -202,38 +194,48 @@ export function NewTest({ onRunCreated }) {
                   key={p.key}
                   type="button"
                   onClick={() => setForm((prev) => ({ ...prev, testing_depth: p.key }))}
-                  className={`rounded-lg border p-3 text-left transition-colors ${
+                  className={`rounded-xl border p-3.5 text-left transition-all duration-150 ${
                     active
-                      ? "border-[#8875FF] bg-[#19162D]"
-                      : "border-[#222633] bg-[#0D1018] hover:border-[#32384A]"
+                      ? "border-[#6855D9] bg-[#F4F1FD]/70 shadow-[0_0_0_3px_rgba(104,85,217,0.08)]"
+                      : "border-[#E8ECF2] bg-[#FFFFFF] hover:border-[#CBD5E1] hover:bg-[#F8FAFC]"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[13px] font-medium text-[#F5F5F7]">{p.label}</span>
+                    <span className="text-[13px] font-semibold text-[#172033]">
+                      {p.label}
+                    </span>
                     {p.key === "deep" && (
-                      <span className="text-[10px] font-medium text-[#8875FF]">Recommended</span>
+                      <span className="rounded-full bg-[#6855D9] px-2 py-0.5 text-[10px] font-medium text-white">
+                        Recommended
+                      </span>
                     )}
                   </div>
-                  <p className="mt-1 text-[11px] leading-snug text-[#9299A8]">{p.summary}</p>
+                  <p className="mt-1 text-[11px] leading-snug text-[#778196]">
+                    {p.summary}
+                  </p>
                 </button>
               );
             })}
           </div>
         </div>
 
-        {/* Step 6: Expandable Advanced Options */}
-        <div className="rounded-lg border border-[#222633] bg-[#0D1018]">
+        {/* Collapsible Advanced Settings */}
+        <div className="overflow-hidden rounded-xl border border-[#E8ECF2] bg-[#F8FAFC]">
           <button
             type="button"
             onClick={() => setShowAdvanced((s) => !s)}
-            className="flex w-full items-center justify-between px-3.5 py-2.5 text-[12px] font-medium text-[#9299A8] hover:text-[#F5F5F7]"
+            className="flex w-full items-center justify-between px-4 py-3 text-[12px] font-medium text-[#172033] hover:bg-[#F1F5F9]"
           >
-            <span>6. Advanced Options</span>
-            {showAdvanced ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+            <span>6. Advanced Settings</span>
+            {showAdvanced ? (
+              <ChevronUp className="h-4 w-4 text-[#778196]" />
+            ) : (
+              <ChevronDown className="h-4 w-4 text-[#778196]" />
+            )}
           </button>
           {showAdvanced && (
-            <div className="space-y-4 border-t border-[#222633] p-3.5">
-              <div className="grid grid-cols-3 gap-3">
+            <div className="space-y-4 border-t border-[#E8ECF2] bg-[#FFFFFF] p-4">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <FormField label="Max Pages" htmlFor="adv-pages">
                   <Input
                     id="adv-pages"
@@ -281,12 +283,12 @@ export function NewTest({ onRunCreated }) {
                   onChange={handleChange("instructions")}
                 />
               </FormField>
-              <label className="flex cursor-pointer items-center gap-2.5 text-[12px] text-[#F5F5F7]">
+              <label className="flex cursor-pointer items-center gap-2.5 text-[12px] font-medium text-[#172033]">
                 <input
                   type="checkbox"
                   checked={form.run_all}
                   onChange={handleChange("run_all")}
-                  className="h-3.5 w-3.5 rounded border-[#222633] bg-[#080A10] accent-[#8875FF]"
+                  className="h-4 w-4 rounded accent-[#6855D9]"
                 />
                 <span>Run full autonomous pipeline (Explore → Plan → Execute automatically)</span>
               </label>
@@ -294,30 +296,32 @@ export function NewTest({ onRunCreated }) {
           )}
         </div>
 
-        {/* Step 7: Safety & Authorization */}
-        <div className="rounded-lg border border-[#222633] bg-[#0D1018] p-3.5 space-y-2.5">
-          <div className="flex items-start gap-2.5 text-[12px] text-[#9299A8]">
-            <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#9299A8]" />
+        {/* Safety & Authorization Notice */}
+        <div className="rounded-xl border border-[#E8ECF2] bg-[#F8FAFC] p-4 space-y-2.5">
+          <div className="flex items-start gap-2.5 text-[12px] text-[#778196]">
+            <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#D99024]" />
             <p className="leading-relaxed">
-              Only test websites you own or are authorized to test. Same-origin limits, popup/download blocking, password redaction, and destructive action guards are enforced.
+              Only test websites you own or are authorized to test. Same-origin limits,
+              popup/download blocking, password redaction, and destructive action guards
+              are enforced automatically.
             </p>
           </div>
-          <label className="flex cursor-pointer items-center gap-2.5 pt-0.5 text-[12px] text-[#F5F5F7]">
+          <label className="flex cursor-pointer items-center gap-2.5 pt-0.5 text-[12px] font-medium text-[#172033]">
             <input
               type="checkbox"
               checked={form.authorization_confirmed}
               onChange={handleChange("authorization_confirmed")}
-              className="h-3.5 w-3.5 rounded border-[#222633] bg-[#080A10] accent-[#8875FF]"
+              className="h-4 w-4 rounded accent-[#6855D9]"
             />
             <span>I confirm I am authorized to test this website.</span>
           </label>
         </div>
 
-        <div className="flex items-center justify-between border-t border-[#222633] pt-4">
-          <span className="text-[11px] text-[#636A79]">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E8ECF2] pt-4">
+          <span className="text-[12px] text-[#778196]">
             {form.run_all ? "Full autonomous run" : "Explore first, review before running"}
           </span>
-          <Button type="submit" loading={submitting}>
+          <Button type="submit" size="lg" loading={submitting}>
             <Play className="h-3.5 w-3.5" />
             <span>{submitting ? "Starting..." : "Start Testing"}</span>
           </Button>

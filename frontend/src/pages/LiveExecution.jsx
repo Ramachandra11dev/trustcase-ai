@@ -7,6 +7,7 @@ import { PageHeader } from "../components/PageHeader";
 import { RunSubNav } from "../components/RunSubNav";
 import { Button } from "../components/Button";
 import { StatusBadge } from "../components/StatusBadge";
+import { StatCard } from "../components/StatCard";
 import { EmptyState } from "../components/EmptyState";
 import { LoadingState } from "../components/LoadingState";
 import { Notification } from "../components/Notification";
@@ -57,7 +58,8 @@ export function LiveExecution({ runs, selectedRunId, onSelectRun, onRunsChanged 
     loadAll();
   }, [selectedRunId]);
 
-  const isRunning = run && ["executing", "exploring", "generating_tests", "paused"].includes(run.status);
+  const isRunning =
+    run && ["executing", "exploring", "generating_tests", "paused"].includes(run.status);
   usePolling(loadAll, 1500, Boolean(selectedRunId && isRunning));
 
   const startExecution = async () => {
@@ -77,7 +79,11 @@ export function LiveExecution({ runs, selectedRunId, onSelectRun, onRunsChanged 
   const handleControl = async (action) => {
     try {
       const fn =
-        action === "pause" ? api.pauseRun : action === "resume" ? api.resumeRun : api.cancelRun;
+        action === "pause"
+          ? api.pauseRun
+          : action === "resume"
+            ? api.resumeRun
+            : api.cancelRun;
       const res = await fn(selectedRunId);
       setNotice(res.message);
       await loadAll();
@@ -92,14 +98,19 @@ export function LiveExecution({ runs, selectedRunId, onSelectRun, onRunsChanged 
   if (!selectedRunId || !run) {
     return (
       <div>
-        <PageHeader title="Execution" subtitle="Real-time Playwright execution, controls, and step evidence." />
-        <EmptyState
-          icon={Play}
-          title="No test run selected"
-          description="Start a test run to watch live autonomous exploration, execution, and verification."
-          actionLabel="New Test"
-          actionTo="/new-test"
+        <PageHeader
+          title="Live Execution"
+          subtitle="Real-time Playwright execution, controls, and step evidence."
         />
+        <div className="tc-card">
+          <EmptyState
+            icon={Play}
+            title="No test run selected"
+            description="Start a test run to watch live autonomous exploration, execution, and verification."
+            actionLabel="New Test"
+            actionTo="/new-test"
+          />
+        </div>
       </div>
     );
   }
@@ -156,9 +167,9 @@ export function LiveExecution({ runs, selectedRunId, onSelectRun, onRunsChanged 
             {c.bugs > 0 && (
               <Link
                 to="/bugs"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#222633] bg-[#10141D] px-3 py-1.5 text-[12px] font-medium text-[#F5F5F7] hover:bg-[#171C28]"
+                className="tc-pill-secondary inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-medium text-[#172033] transition-all duration-150"
               >
-                <Bug className="h-3.5 w-3.5 text-[#E45B65]" />
+                <Bug className="h-3.5 w-3.5 text-[#DC4C5A]" />
                 <span>Bugs ({c.bugs})</span>
               </Link>
             )}
@@ -176,69 +187,63 @@ export function LiveExecution({ runs, selectedRunId, onSelectRun, onRunsChanged 
         }
       />
 
-      {error && <Notification type="error" message={error} onDismiss={() => setError("")} className="mb-4" />}
-      {notice && <Notification type="info" message={notice} onDismiss={() => setNotice("")} className="mb-4" />}
+      {error && (
+        <Notification type="error" message={error} onDismiss={() => setError("")} className="mb-4" />
+      )}
+      {notice && (
+        <Notification type="info" message={notice} onDismiss={() => setNotice("")} className="mb-4" />
+      )}
 
-      {/* Live Status Row */}
-      <div className="grid grid-cols-2 gap-y-4 pb-5 border-b border-[#222633] sm:grid-cols-6">
-        <div className="pr-4 sm:border-r sm:border-[#222633]">
-          <StatusBadge value={run.status} />
-          <p className="mt-1.5 text-[11px] text-[#9299A8] truncate">{run.current_phase}</p>
+      {/* Stat Cards */}
+      <div className="grid grid-cols-2 gap-3.5 mb-5 sm:grid-cols-3 lg:grid-cols-6">
+        <div className="tc-card-soft p-3.5 flex flex-col justify-between">
+          <p className="text-[11px] font-medium text-[#778196]">Stage</p>
+          <div className="mt-2">
+            <StatusBadge value={run.status} />
+          </div>
+          <p className="mt-1.5 text-[11px] text-[#98A2B3] truncate">{run.current_phase}</p>
         </div>
-        <div className="pl-4 sm:px-4 sm:border-r sm:border-[#222633]">
-          <p className="text-[22px] font-semibold leading-none text-[#F5F5F7]">{c.passed || 0}</p>
-          <p className="mt-1.5 text-[11px] text-[#35B879]">Passed</p>
-        </div>
-        <div className="pr-4 sm:px-4 sm:border-r sm:border-[#222633]">
-          <p className="text-[22px] font-semibold leading-none text-[#F5F5F7]">{confirmedCount}</p>
-          <p className="mt-1.5 text-[11px] text-[#E45B65]">Confirmed Bugs</p>
-        </div>
-        <div className="pl-4 sm:px-4 sm:border-r sm:border-[#222633]">
-          <p className="text-[22px] font-semibold leading-none text-[#F5F5F7]">{potentialCount}</p>
-          <p className="mt-1.5 text-[11px] text-[#D99B43]">Potential Bugs</p>
-        </div>
-        <div className="pr-4 sm:px-4 sm:border-r sm:border-[#222633]">
-          <p className="text-[22px] font-semibold leading-none font-mono text-[#F5F5F7]">
-            {run.completed_steps || 0}
-            <span className="text-[13px] text-[#636A79]">/{run.total_steps || 0}</span>
-          </p>
-          <p className="mt-1.5 text-[11px] text-[#9299A8]">Steps ({remainingSteps} left)</p>
-        </div>
-        <div className="pl-4 sm:pl-4">
-          <p className="text-[22px] font-semibold leading-none font-mono text-[#F5F5F7]">
-            {run.progress_percent}%
-          </p>
-          <p className="mt-1.5 text-[11px] text-[#9299A8] truncate">
-            {run.current_test_code || "Idle"}
-          </p>
-        </div>
-      </div>
-
-      {/* Progress Hairline */}
-      <div className="mb-3 h-[2px] w-full bg-[#181C28]">
-        <div
-          className="h-full bg-[#8875FF] transition-all duration-300"
-          style={{ width: `${run.progress_percent}%` }}
+        <StatCard label="Passed" value={c.passed || 0} dotColor="bg-[#16A36A]" />
+        <StatCard label="Confirmed Bugs" value={confirmedCount} dotColor="bg-[#DC4C5A]" />
+        <StatCard label="Potential Bugs" value={potentialCount} dotColor="bg-[#D99024]" />
+        <StatCard
+          label="Steps"
+          value={`${run.completed_steps || 0}/${run.total_steps || 0}`}
+          sublabel={`${remainingSteps} remaining`}
+        />
+        <StatCard
+          label="Progress"
+          value={`${run.progress_percent}%`}
+          sublabel={run.current_test_code || "Idle"}
         />
       </div>
 
-      {/* Current Page / Action indicator */}
-      <div className="mb-6 flex flex-col gap-1 text-[12px] text-[#9299A8] sm:flex-row sm:items-center sm:justify-between">
-        <span className="truncate">
-          <span className="text-[#F5F5F7] font-medium">Action:</span> {run.current_action || "—"}
-        </span>
-        {run.current_url && (
-          <span className="font-mono text-[11px] text-[#636A79] truncate max-w-sm">
-            {run.current_url}
+      {/* Slim progress bar + current action */}
+      <div className="mb-6 rounded-xl border border-[#E8ECF2] bg-[#FFFFFF] p-4 space-y-2">
+        <div className="h-2 w-full overflow-hidden rounded-full bg-[#EEF2F7]">
+          <div
+            className="h-full rounded-full bg-[#4F8DF7] transition-all duration-300"
+            style={{ width: `${run.progress_percent}%` }}
+          />
+        </div>
+        <div className="flex flex-col gap-1 text-[12px] text-[#778196] sm:flex-row sm:items-center sm:justify-between">
+          <span className="truncate">
+            <span className="font-semibold text-[#172033]">Action:</span>{" "}
+            {run.current_action || "—"}
           </span>
-        )}
+          {run.current_url && (
+            <span className="font-mono text-[11px] text-[#98A2B3] truncate max-w-sm">
+              {run.current_url}
+            </span>
+          )}
+        </div>
       </div>
 
-      {/* Screenshot + Activity Timeline */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 mb-8">
-        <div className="overflow-hidden rounded-lg border border-[#222633] bg-[#10141D]">
-          <div className="border-b border-[#222633] px-4 py-3">
-            <h2 className="text-[11px] font-medium uppercase tracking-[0.06em] text-[#9299A8]">
+      {/* Screenshot + Timeline */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 mb-7">
+        <div className="tc-card overflow-hidden">
+          <div className="border-b border-[#E8ECF2] bg-[#F8FAFC] px-4 py-3">
+            <h2 className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#778196]">
               Latest Screenshot
             </h2>
           </div>
@@ -246,39 +251,39 @@ export function LiveExecution({ runs, selectedRunId, onSelectRun, onRunsChanged 
             <img
               src={assetUrl(latestShot)}
               alt="Latest Playwright screenshot"
-              className="w-full max-h-[260px] bg-[#080A10] object-cover object-top"
+              className="w-full max-h-[270px] bg-[#F8FAFC] object-cover object-top"
             />
           ) : (
-            <div className="py-16 text-center text-[12px] text-[#9299A8]">
+            <div className="py-16 text-center text-[12px] text-[#778196]">
               Screenshots appear automatically during execution.
             </div>
           )}
         </div>
 
-        <div className="flex flex-col overflow-hidden rounded-lg border border-[#222633] bg-[#10141D]">
-          <div className="border-b border-[#222633] px-4 py-3">
-            <h2 className="text-[11px] font-medium uppercase tracking-[0.06em] text-[#9299A8]">
+        <div className="tc-card flex flex-col overflow-hidden">
+          <div className="border-b border-[#E8ECF2] bg-[#F8FAFC] px-4 py-3">
+            <h2 className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#778196]">
               Activity Timeline
             </h2>
           </div>
-          <div className="flex-1 overflow-y-auto bg-[#0D1018] p-3.5 font-mono text-[11px] max-h-[260px] space-y-1.5">
+          <div className="flex-1 overflow-y-auto p-3.5 font-mono text-[11px] max-h-[270px] space-y-1.5">
             {(run.run_logs || []).length === 0 ? (
-              <p className="text-[#636A79]">Waiting for events...</p>
+              <p className="text-[#98A2B3]">Waiting for events...</p>
             ) : (
               run.run_logs.map((lg) => (
                 <div
                   key={lg.id}
                   className={
                     lg.level === "error"
-                      ? "text-[#E45B65]"
+                      ? "text-[#DC4C5A]"
                       : lg.level === "warning"
-                        ? "text-[#D99B43]"
+                        ? "text-[#B46E10]"
                         : lg.level === "success"
-                          ? "text-[#35B879]"
-                          : "text-[#9299A8]"
+                          ? "text-[#16A36A]"
+                          : "text-[#475569]"
                   }
                 >
-                  <span className="text-[#636A79]">[{lg.agent}]</span> {lg.message}
+                  <span className="text-[#98A2B3]">[{lg.agent}]</span> {lg.message}
                 </div>
               ))
             )}
@@ -286,11 +291,11 @@ export function LiveExecution({ runs, selectedRunId, onSelectRun, onRunsChanged 
         </div>
       </div>
 
-      {/* Filterable Expandable Results */}
+      {/* Expandable Results */}
       {results.length > 0 && (
         <div className="space-y-3">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <h2 className="text-[14px] font-semibold text-[#F5F5F7]">
+            <h2 className="text-[15px] font-semibold text-[#172033]">
               Results ({filteredResults.length})
             </h2>
             <div className="flex flex-wrap gap-1.5">
@@ -299,10 +304,10 @@ export function LiveExecution({ runs, selectedRunId, onSelectRun, onRunsChanged 
                   key={f}
                   type="button"
                   onClick={() => setFilter(f)}
-                  className={`rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                  className={`rounded-full border px-3 py-1 text-[11px] font-medium transition-all duration-150 ${
                     filter === f
-                      ? "border-[#8875FF] bg-[#19162D] text-[#F5F5F7]"
-                      : "border-[#222633] bg-transparent text-[#9299A8] hover:text-[#F5F5F7]"
+                      ? "border-[#6855D9] bg-[#F1EEFC] text-[#6855D9]"
+                      : "border-[#E8ECF2] bg-[#FFFFFF] text-[#778196] hover:bg-[#F3F6FA] hover:text-[#172033]"
                   }`}
                 >
                   {f}
@@ -311,9 +316,9 @@ export function LiveExecution({ runs, selectedRunId, onSelectRun, onRunsChanged 
             </div>
           </div>
 
-          <div className="divide-y divide-[#222633] overflow-hidden rounded-lg border border-[#222633] bg-[#10141D]">
+          <div className="tc-card divide-y divide-[#EEF2F7] overflow-hidden">
             {filteredResults.length === 0 ? (
-              <p className="px-4 py-8 text-center text-[12px] text-[#9299A8]">
+              <p className="px-4 py-8 text-center text-[12px] text-[#778196]">
                 No results match the selected filter.
               </p>
             ) : (
@@ -324,48 +329,48 @@ export function LiveExecution({ runs, selectedRunId, onSelectRun, onRunsChanged 
                     <button
                       type="button"
                       onClick={() => setExpandedId(open ? null : r.id)}
-                      className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-[#141925]"
+                      className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-[#F8FAFC]"
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         {open ? (
-                          <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#9299A8]" />
+                          <ChevronDown className="h-4 w-4 shrink-0 text-[#778196]" />
                         ) : (
-                          <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#9299A8]" />
+                          <ChevronRight className="h-4 w-4 shrink-0 text-[#778196]" />
                         )}
-                        <span className="font-mono text-[12px] text-[#9299A8] shrink-0">
+                        <span className="font-mono text-[12px] font-medium text-[#6855D9] shrink-0">
                           {r.test_code}
                         </span>
-                        <span className="truncate text-[13px] font-medium text-[#F5F5F7]">
+                        <span className="truncate text-[13px] font-medium text-[#172033]">
                           {r.test_title}
                         </span>
                         {r.is_retest && (
-                          <span className="rounded bg-[#19162D] px-1.5 py-0.5 text-[10px] font-medium text-[#8875FF]">
+                          <span className="rounded-full bg-[#F1EEFC] px-2 py-0.5 text-[10px] font-semibold text-[#6855D9]">
                             RETEST
                           </span>
                         )}
                       </div>
-                      <div className="flex items-center gap-4 shrink-0">
+                      <div className="flex items-center gap-3 shrink-0">
                         <StatusBadge value={r.verification_class || r.status} />
-                        <span className="hidden sm:inline font-mono text-[11px] text-[#636A79]">
+                        <span className="hidden sm:inline font-mono text-[11px] text-[#98A2B3]">
                           {r.duration_ms}ms
                         </span>
                       </div>
                     </button>
 
                     {open && (
-                      <div className="space-y-4 border-t border-[#222633] bg-[#0D1018] px-5 py-4 text-[12px]">
+                      <div className="space-y-4 border-t border-[#E8ECF2] bg-[#F8FAFC] px-5 py-4 text-[12px]">
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                           <div>
-                            <p className="text-[11px] uppercase tracking-[0.06em] text-[#636A79]">
+                            <p className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#778196]">
                               Actual Result / Reason
                             </p>
-                            <p className="mt-1 text-[#F5F5F7] leading-relaxed">{r.actual_result}</p>
+                            <p className="mt-1 text-[#172033] leading-relaxed">{r.actual_result}</p>
                           </div>
                           <div>
-                            <p className="text-[11px] uppercase tracking-[0.06em] text-[#636A79]">
+                            <p className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#778196]">
                               Classification &amp; Attempts
                             </p>
-                            <p className="mt-1 text-[#9299A8] leading-relaxed">
+                            <p className="mt-1 text-[#778196] leading-relaxed">
                               {r.classification_reason} (Attempts: {r.attempt_count || 1})
                             </p>
                           </div>
@@ -373,14 +378,14 @@ export function LiveExecution({ runs, selectedRunId, onSelectRun, onRunsChanged 
 
                         {r.step_logs?.length > 0 && (
                           <div>
-                            <p className="mb-1.5 text-[11px] uppercase tracking-[0.06em] text-[#636A79]">
+                            <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.05em] text-[#778196]">
                               Step-by-Step Logs
                             </p>
-                            <div className="space-y-1 rounded-md border border-[#222633] bg-[#080A10] p-3 font-mono text-[11px]">
+                            <div className="space-y-1 rounded-xl border border-[#E8ECF2] bg-[#FFFFFF] p-3 font-mono text-[11px]">
                               {r.step_logs.map((st, idx) => (
                                 <div
                                   key={idx}
-                                  className={st.status === "failed" ? "text-[#E45B65]" : "text-[#9299A8]"}
+                                  className={st.status === "failed" ? "text-[#DC4C5A]" : "text-[#475569]"}
                                 >
                                   {st.order}. [{st.action}] {st.detail || st.description}
                                 </div>
@@ -390,7 +395,7 @@ export function LiveExecution({ runs, selectedRunId, onSelectRun, onRunsChanged 
                         )}
 
                         {r.screenshot_path && (
-                          <div className="overflow-hidden rounded-md border border-[#222633] bg-[#080A10] max-w-lg">
+                          <div className="overflow-hidden rounded-xl border border-[#E8ECF2] bg-[#FFFFFF] max-w-lg">
                             <img
                               src={assetUrl(r.screenshot_path)}
                               alt={`Screenshot for ${r.test_code}`}

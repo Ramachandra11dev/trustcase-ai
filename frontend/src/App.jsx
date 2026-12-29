@@ -3,6 +3,7 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { api } from "./services/api";
 import { AppLayout } from "./layouts/AppLayout";
 import { Dashboard } from "./pages/Dashboard";
+import { Projects } from "./pages/Projects";
 import { NewTest } from "./pages/NewTest";
 import { TestRuns } from "./pages/TestRuns";
 import { Exploration } from "./pages/Exploration";
@@ -47,13 +48,17 @@ export default function App() {
 
   return (
     <BrowserRouter>
-      <AppLayout>
+      <AppLayout runs={runs} onSelectRun={setSelectedRunId}>
         <Routes>
           <Route
             path="/"
             element={
               <Dashboard onSelectRun={setSelectedRunId} refreshTrigger={refreshTick} />
             }
+          />
+          <Route
+            path="/projects"
+            element={<Projects onSelectRun={setSelectedRunId} />}
           />
           <Route path="/new-test" element={<NewTest onRunCreated={handleRunCreated} />} />
           <Route path="/test-runs" element={<TestRuns onSelectRun={setSelectedRunId} />} />

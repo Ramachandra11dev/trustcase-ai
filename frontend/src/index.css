@@ -5,19 +5,20 @@
 @layer base {
   html,
   body {
-    background-color: #080A10;
-    color: #F5F5F7;
-    font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background-color: #f8fafc;
+    color: #172033;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     min-height: 100vh;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   * {
-    border-color: #222633;
+    border-color: #e8ecf2;
   }
 }
 
-/* Minimal scrollbar */
+/* Soft subtle scrollbars for light SaaS UI */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -26,9 +27,52 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #222633;
+  background: #d5dce6;
   border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #33394D;
+  background: #b8c2d2;
+}
+
+/* Apple-inspired pill elevation utility */
+.tc-card {
+  background: #ffffff;
+  border: 1px solid #e8ecf2;
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(23, 32, 51, 0.03);
+}
+
+.tc-card-soft {
+  background: #ffffff;
+  border: 1px solid #e8ecf2;
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(23, 32, 51, 0.025);
+}
+
+.tc-pill-primary {
+  background: linear-gradient(180deg, #7462e3 0%, #6855d9 100%);
+  box-shadow:
+    0 1px 2px rgba(104, 85, 217, 0.28),
+    0 4px 12px -4px rgba(104, 85, 217, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.tc-pill-primary:hover:not(:disabled) {
+  background: linear-gradient(180deg, #6b58db 0%, #5c49cc 100%);
+  box-shadow:
+    0 2px 4px rgba(104, 85, 217, 0.3),
+    0 6px 16px -4px rgba(104, 85, 217, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.tc-pill-secondary {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 1px 2px rgba(23, 32, 51, 0.04);
+}
+
+.tc-pill-secondary:hover:not(:disabled) {
+  background: #f3f6fa;
+  border-color: #d4dce7;
+  box-shadow: 0 2px 6px rgba(23, 32, 51, 0.06);
 }
