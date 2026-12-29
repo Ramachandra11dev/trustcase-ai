@@ -1,0 +1,15 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+.env
+trustcase.db
+trustcase.db-wal
+trustcase.db-shm
+trustcase.db-journal
+screenshots/*.png
+reports/*.pdf
+reports/*.json
+.pytest_cache/
+.git/

@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.venv/
+venv/
+env/
+.env
+backend/trustcase.db
+backend/trustcase.db-wal
+backend/trustcase.db-shm
+backend/trustcase.db-journal
+backend/screenshots/*.png
+backend/reports/*.pdf
+backend/reports/*.json
+!backend/screenshots/.gitkeep
+!backend/reports/.gitkeep
+
+# Node / Frontend
+node_modules/
+frontend/dist/
+frontend/.vite/
+frontend/.env
+.vercel/
+*.log
+npm-debug.log*
+
+# Archives / OS / IDE
+*.zip
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
