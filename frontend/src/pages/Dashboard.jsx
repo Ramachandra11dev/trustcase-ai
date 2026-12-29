@@ -94,7 +94,9 @@ function shortSiteName(name, url) {
       label = url;
     }
   }
-  if (label.length > 13) return `${label.slice(0, 12).trim()}…`;
+  const firstWord = label.split(/\s+/)[0] || label;
+  if (firstWord.length >= 3 && label.length > 12) return firstWord.slice(0, 12);
+  if (label.length > 12) return `${label.slice(0, 11).trim()}…`;
   return label || "Site";
 }
 
@@ -511,7 +513,8 @@ export function Dashboard({ onSelectRun, refreshTrigger }) {
                         fontSize={11}
                         tickLine={false}
                         axisLine={false}
-                        interval={0}
+                        interval="preserveStartEnd"
+                        minTickGap={10}
                       />
                       <YAxis
                         allowDecimals={false}
