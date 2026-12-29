@@ -66,7 +66,13 @@ export function Dashboard({ onSelectRun, refreshTrigger }) {
   const resetState = data?.reset_state || { is_reset: false };
   const recentRuns = data?.recent_runs || [];
   const hasHistoricalRuns = (m.historical_total_runs || 0) > 0;
-  const canReset = m.total_runs > 0 || recentRuns.length > 0 || (data?.recent_activity?.length || 0) > 0;
+  const canReset =
+    m.total_runs > 0 ||
+    m.passed_tests > 0 ||
+    m.failed_tests > 0 ||
+    m.bugs_detected > 0 ||
+    recentRuns.length > 0 ||
+    (data?.recent_activity?.length || 0) > 0;
 
   const openRun = (r) => {
     onSelectRun(r.id);
@@ -88,7 +94,7 @@ export function Dashboard({ onSelectRun, refreshTrigger }) {
               variant="secondary"
               onClick={() => setConfirmResetOpen(true)}
               disabled={!canReset}
-              title="Reset Total Executions counter and clear Recent Activity"
+              title="Reset dashboard counters and clear Recent Activity"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>Reset Dashboard</span>
@@ -276,9 +282,9 @@ export function Dashboard({ onSelectRun, refreshTrigger }) {
         title="Reset Dashboard?"
       >
         <p className="text-[13px] leading-relaxed text-[#9299A8]">
-          This will reset your total execution counter and clear recent activity. Your
-          historical test runs, projects and bug reports will remain preserved and
-          accessible.
+          This will reset your dashboard counters (Total Executions, Passed, Failed,
+          Bugs Found) and clear recent activity. Your historical test runs, projects
+          and bug reports will remain preserved and accessible.
         </p>
         <div className="mt-6 flex items-center justify-end gap-2.5">
           <Button

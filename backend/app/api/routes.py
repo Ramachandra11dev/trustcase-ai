@@ -195,22 +195,62 @@ def get_dashboard(db: Session = Depends(get_db)):
         .scalar()
         or 0
     )
-    total_cases = db.query(func.count(TestCase.id)).scalar() or 0
-    passed_tests = db.query(func.count(TestCase.id)).filter(TestCase.execution_status == "Passed").scalar() or 0
-    failed_tests = db.query(func.count(TestCase.id)).filter(TestCase.execution_status == "Failed").scalar() or 0
-    skipped_tests = db.query(func.count(TestCase.id)).filter(TestCase.execution_status == "Skipped").scalar() or 0
-    bugs_detected = db.query(func.count(BugReport.id)).scalar() or 0
-    open_bugs = (
-        db.query(func.count(BugReport.id))
-        .filter(BugReport.status.in_(["Open", "Reopened", "Retesting"]))
+    total_cases = (
+        db.query(func.count(TestCase.id))
+        .filter(TestCase.test_run_id > run_baseline)
         .scalar()
         or 0
     )
-    verified_bugs = db.query(func.count(BugReport.id)).filter(BugReport.status == "Verified").scalar() or 0
-
-    executed = total_cases - skipped_tests - (
-        db.query(func.count(TestCase.id)).filter(TestCase.execution_status == "Pending").scalar() or 0
+    passed_tests = (
+        db.query(func.count(TestCase.id))
+        .filter(TestCase.test_run_id > run_baseline, TestCase.execution_status == "Passed")
+        .scalar()
+        or 0
     )
+    failed_tests = (
+        db.query(func.count(TestCase.id))
+        .filter(TestCase.test_run_id > run_baseline, TestCase.execution_status == "Failed")
+        .scalar()
+        or 0
+    )
+    skipped_tests = (
+        db.query(func.count(TestCase.id))
+        .filter(TestCase.test_run_id > run_baseline, TestCase.execution_status == "Skipped")
+        .scalar()
+        or 0
+    )
+    pending_tests = (
+        db.query(func.count(TestCase.id))
+        .filter(TestCase.test_run_id > run_baseline, TestCase.execution_status == "Pending")
+        .scalar()
+        or 0
+    )
+    bugs_detected = (
+        db.query(func.count(BugReport.id))
+        .filter(BugReport.test_run_id > run_baseline)
+        .scalar()
+        or 0
+    )
+    open_bugs = (
+        db.query(func.count(BugReport.id))
+        .filter(
+            BugReport.test_run_id > run_baseline,
+            BugReport.status.in_(["Open", "Reopened", "Retesting"]),
+        )
+        .scalar()
+        or 0
+    )
+    verified_bugs = (
+        db.query(func.count(BugReport.id))
+        .filter(
+            BugReport.test_run_id > run_baseline,
+            BugReport.status.in_(["Verified", "Verified Fixed"]),
+        )
+        .scalar()
+        or 0
+    )
+
+    executed = total_cases - skipped_tests - pending_tests
     success_rate = round((passed_tests / executed) * 100, 1) if executed > 0 else 0.0
 
     recent_runs_rows = (
@@ -334,6 +374,9 @@ def reset_dashboard(db: Session = Depends(get_db)):
         "message": "Dashboard reset successfully. Historical test runs, projects, and bug reports remain preserved.",
         "reset_at": now.isoformat(),
         "total_runs": 0,
+        "passed_tests": 0,
+        "failed_tests": 0,
+        "bugs_detected": 0,
         "historical_total_runs": historical_total_runs,
         "recent_runs_count": 0,
         "recent_activity_count": 0,
