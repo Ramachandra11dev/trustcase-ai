@@ -5,6 +5,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     BROWSER_HEADLESS=true \
     PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
     DATA_DIR=/data \
+    CORS_ORIGINS=https://trustcase-ai.vercel.app \
+    CORS_ORIGIN_REGEX=https://.*\.vercel\.app \
     PORT=7860
 
 WORKDIR /app
