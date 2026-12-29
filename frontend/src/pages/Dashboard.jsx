@@ -45,12 +45,15 @@ function loadOverviewPrefs() {
   }
 }
 
-function CustomChartTooltip({ active, payload, label }) {
+function CustomChartTooltip({ active, payload }) {
   if (!active || !payload?.length) return null;
   const row = payload[0]?.payload || {};
   return (
     <div className="rounded-xl border border-[#E8ECF2] bg-[#FFFFFF] px-3.5 py-2.5 text-[12px] shadow-[0_10px_28px_-6px_rgba(23,32,51,0.14)]">
-      <p className="font-semibold text-[#172033]">{label}</p>
+      <p className="font-semibold text-[#172033]">{row.fullName || row.xLabel}</p>
+      <p className="text-[11px] text-[#98A2B3] truncate max-w-[200px]">
+        #{row.runId} · {row.url}
+      </p>
       <div className="mt-1.5 space-y-1 text-[11px]">
         <div className="flex items-center justify-between gap-4">
           <span className="flex items-center gap-1.5 text-[#778196]">
@@ -80,6 +83,19 @@ function CustomChartTooltip({ active, payload, label }) {
       </div>
     </div>
   );
+}
+
+function shortSiteName(name, url) {
+  let label = (name || "").trim();
+  if (!label && url) {
+    try {
+      label = new URL(url).hostname.replace(/^www\./, "");
+    } catch {
+      label = url;
+    }
+  }
+  if (label.length > 13) return `${label.slice(0, 12).trim()}…`;
+  return label || "Site";
 }
 
 export function Dashboard({ onSelectRun, refreshTrigger }) {
@@ -185,13 +201,25 @@ export function Dashboard({ onSelectRun, refreshTrigger }) {
   }, [allRecentRuns, statusFilter, dateWindow]);
 
   const chartData = useMemo(() => {
-    const ids = new Set(filteredRuns.map((r) => `Run #${r.id}`));
-    const raw = (data?.history_chart || []).filter((item) => ids.has(item.label));
-    return raw.map((item) => ({
-      ...item,
-      remaining: Math.max(0, (item.total || 0) - (item.passed || 0)),
+    const ordered = [...filteredRuns].reverse().slice(-6);
+    return ordered.map((r) => ({
+      key: String(r.id),
+      runId: r.id,
+      xLabel: shortSiteName(r.project_name, r.project_url),
+      fullName: r.project_name || r.project_url,
+      url: r.project_url || "",
+      passed: r.passed_count || 0,
+      failed: r.failed_count || 0,
+      bugs: r.bugs_count || 0,
+      total: r.test_cases_count || 0,
+      remaining: Math.max(0, (r.test_cases_count || 0) - (r.passed_count || 0)),
     }));
-  }, [data?.history_chart, filteredRuns]);
+  }, [filteredRuns]);
+
+  const chartLabelMap = useMemo(
+    () => Object.fromEntries(chartData.map((d) => [d.key, d.xLabel])),
+    [chartData]
+  );
 
   const peakPassed = useMemo(
     () => Math.max(0, ...chartData.map((d) => d.passed || 0)),
@@ -477,11 +505,13 @@ export function Dashboard({ onSelectRun, refreshTrigger }) {
                         vertical={false}
                       />
                       <XAxis
-                        dataKey="label"
+                        dataKey="key"
+                        tickFormatter={(val) => chartLabelMap[val] || val}
                         stroke="#98A2B3"
                         fontSize={11}
                         tickLine={false}
                         axisLine={false}
+                        interval={0}
                       />
                       <YAxis
                         allowDecimals={false}
