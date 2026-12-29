@@ -10,6 +10,8 @@ from pydantic import BaseModel, Field, field_validator
 
 AllowedAction = Literal[
     "navigate",
+    "reload",
+    "go_back",
     "fill",
     "click",
     "press",
@@ -20,6 +22,8 @@ AllowedAction = Literal[
     "assert_no_404",
     "assert_element_visible",
     "assert_cart_math",
+    "assert_cart_count",
+    "assert_input_type",
     "assert_console_clean",
     "wait",
 ]
@@ -28,8 +32,14 @@ AllowedCategory = Literal[
     "Positive testing",
     "Negative testing",
     "Boundary testing",
+    "Edge-case testing",
     "Form validation",
     "Navigation testing",
+    "State transition testing",
+    "Multi-step workflow",
+    "Session testing",
+    "Persistence testing",
+    "Regression testing",
     "Functional testing",
 ]
 
@@ -54,6 +64,10 @@ class GeneratedTestCase(BaseModel):
     test_data: dict = Field(default_factory=dict)
     expected_result: str = Field(..., min_length=3, max_length=1000)
     verification_method: str = Field(default="DOM & HTTP assertion", max_length=200)
+    verification_conditions: list[str] = Field(default_factory=list)
+    dependencies: list[str] = Field(default_factory=list)
+    priority_reason: str = Field(default="", max_length=400)
+    is_regression: bool = Field(default=False)
     expectation_uncertain: bool = Field(default=False)
     priority: AllowedPriority = "Medium"
     category: AllowedCategory = "Functional testing"
@@ -105,13 +119,18 @@ class TestRunCreate(BaseModel):
     # Allow creating project + run in a single step from the New Test form
     name: Optional[str] = None
     url: Optional[str] = None
-    description: Optional[str] = None
+    description: Optional[str] = ""
     objective: Optional[str] = ""
     instructions: Optional[str] = ""
+    testing_depth: Literal["quick", "standard", "deep", "exhaustive"] = "deep"
+    max_pages: Optional[int] = Field(default=None, ge=1, le=25)
+    max_depth: Optional[int] = Field(default=None, ge=0, le=5)
+    max_tests: Optional[int] = Field(default=None, ge=1, le=30)
     authorization_confirmed: bool = Field(
         ..., description="User confirms they own or have permission to test the target URL"
     )
     auto_start: bool = Field(default=False)
+    run_all: bool = Field(default=False)
 
 
 class DiscoveredElementOut(BaseModel):
@@ -137,6 +156,8 @@ class DiscoveredPageOut(BaseModel):
     url: str
     title: str
     http_status: Optional[int]
+    depth: int = 0
+    content_hash: Optional[str] = ""
     page_type: str
     summary: str
     forms_count: int
@@ -202,6 +223,10 @@ class TestCaseOut(BaseModel):
     verification_method: Optional[str] = "DOM & HTTP assertion"
     expectation_uncertain: bool
     priority: str
+    priority_reason: Optional[str] = ""
+    dependencies: Optional[list] = []
+    verification_conditions: Optional[list] = []
+    is_regression: bool = False
     category: str
     target_url: str
     approval_status: str
@@ -294,7 +319,18 @@ class BugReportOut(BaseModel):
 
 
 class BugUpdate(BaseModel):
-    status: Optional[Literal["Open", "Fixed", "Retesting", "Verified", "Reopened"]] = None
+    status: Optional[
+        Literal[
+            "Open",
+            "Fixed",
+            "Retesting",
+            "Verified",
+            "Verified Fixed",
+            "Still Unresolved",
+            "Needs Investigation",
+            "Reopened",
+        ]
+    ] = None
     severity: Optional[Literal["Critical", "High", "Medium", "Low"]] = None
     priority: Optional[Literal["Critical", "High", "Medium", "Low"]] = None
 
@@ -307,6 +343,14 @@ class TestRunSummaryOut(BaseModel):
     status: str
     current_phase: str
     current_action: str
+    current_url: Optional[str] = ""
+    current_test_code: Optional[str] = ""
+    completed_steps: int = 0
+    total_steps: int = 0
+    testing_depth: Optional[str] = "deep"
+    control_state: Optional[str] = "running"
+    exploration_stop_reason: Optional[str] = ""
+    navigation_edges: Optional[list] = []
     progress_percent: int
     ai_provider_used: str
     ai_model_used: str
@@ -328,6 +372,14 @@ class TestRunDetailOut(BaseModel):
     status: str
     current_phase: str
     current_action: str
+    current_url: Optional[str] = ""
+    current_test_code: Optional[str] = ""
+    completed_steps: int = 0
+    total_steps: int = 0
+    testing_depth: Optional[str] = "deep"
+    control_state: Optional[str] = "running"
+    exploration_stop_reason: Optional[str] = ""
+    navigation_edges: Optional[list] = []
     progress_percent: int
     authorization_confirmed: bool
     ai_provider_used: str

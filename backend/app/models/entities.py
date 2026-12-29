@@ -43,9 +43,20 @@ class TestRun(Base):
     id = Column(Integer, primary_key=True, index=True)
     project_id = Column(Integer, ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True)
     status = Column(String(50), nullable=False, default="created")
-    # Status values: created, exploring, explored, generating_tests, tests_ready, executing, completed, failed
+    # Status values: created, exploring, explored, generating_tests, tests_ready, executing, paused, cancelled, completed, failed
     current_phase = Column(String(80), nullable=False, default="Initialized")
     current_action = Column(String(500), nullable=True, default="")
+    current_url = Column(String(1000), nullable=True, default="")
+    current_test_code = Column(String(50), nullable=True, default="")
+    completed_steps = Column(Integer, nullable=False, default=0)
+    total_steps = Column(Integer, nullable=False, default=0)
+    testing_depth = Column(String(30), nullable=False, default="deep")
+    max_pages_limit = Column(Integer, nullable=False, default=15)
+    max_depth_limit = Column(Integer, nullable=False, default=3)
+    max_tests_limit = Column(Integer, nullable=False, default=16)
+    control_state = Column(String(20), nullable=False, default="running")  # running, paused, cancelled
+    exploration_stop_reason = Column(String(300), nullable=True, default="")
+    navigation_edges = Column(JSON, nullable=True, default=list)
     progress_percent = Column(Integer, nullable=False, default=0)
     authorization_confirmed = Column(Boolean, nullable=False, default=False)
     ai_provider_used = Column(String(50), nullable=True, default="")
@@ -75,6 +86,8 @@ class DiscoveredPage(Base):
     url = Column(String(1000), nullable=False)
     title = Column(String(300), nullable=True, default="")
     http_status = Column(Integer, nullable=True)
+    depth = Column(Integer, nullable=False, default=0)
+    content_hash = Column(String(64), nullable=True, default="")
     page_type = Column(String(80), nullable=True, default="general")
     summary = Column(Text, nullable=True, default="")
     forms_count = Column(Integer, nullable=False, default=0)
@@ -128,6 +141,10 @@ class TestCase(Base):
     verification_method = Column(String(200), nullable=True, default="DOM & HTTP assertion")
     expectation_uncertain = Column(Boolean, nullable=False, default=False)
     priority = Column(String(30), nullable=False, default="Medium")  # Critical, High, Medium, Low
+    priority_reason = Column(Text, nullable=True, default="")
+    dependencies = Column(JSON, nullable=True, default=list)
+    verification_conditions = Column(JSON, nullable=True, default=list)
+    is_regression = Column(Boolean, nullable=False, default=False)
     category = Column(String(60), nullable=False, default="Functional testing")
     target_url = Column(String(1000), nullable=True, default="")
     approval_status = Column(String(30), nullable=False, default="approved")  # pending, approved, skipped
@@ -267,3 +284,18 @@ class RunLog(Base):
     timestamp = Column(DateTime(timezone=True), default=utcnow, nullable=False)
 
     test_run = relationship("TestRun", back_populates="run_logs")
+
+
+class DashboardState(Base):
+    """Stores non-destructive reset baselines for the Overview dashboard.
+
+    Historical test runs, projects, cases, bug reports, screenshots, and logs
+    are never deleted when the dashboard counter and activity feed are reset.
+    """
+
+    __tablename__ = "dashboard_state"
+
+    id = Column(Integer, primary_key=True, default=1)
+    last_reset_run_id = Column(Integer, nullable=False, default=0)
+    last_reset_log_id = Column(Integer, nullable=False, default=0)
+    reset_at = Column(DateTime(timezone=True), nullable=True)

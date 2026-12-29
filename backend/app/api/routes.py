@@ -17,9 +17,11 @@ from app.agents.test_planner_agent import run_test_planner_agent
 from app.browser.safety import validate_target_url
 from app.config import settings
 from app.database.session import SessionLocal, get_db
+from app.services.depth_profiles import get_depth_profile, list_depth_profiles
 from app.services.evaluation import evaluate_run_accuracy
 from app.models import (
     BugReport,
+    DashboardState,
     DiscoveredPage,
     Project,
     RetestHistory,
@@ -29,6 +31,7 @@ from app.models import (
     TestResult,
     TestRun,
 )
+from app.models.entities import utcnow
 from app.schemas.api_schemas import (
     BugReportOut,
     BugUpdate,
@@ -126,6 +129,34 @@ def _run_counts(db: Session, run_id: int) -> dict:
     return status_map
 
 
+@router.get("/depth-profiles")
+def get_depth_profiles():
+    return {"default": "deep", "profiles": list_depth_profiles()}
+
+
+def _run_full_autonomous_pipeline(run_id: int) -> None:
+    """Execute Explore -> Test Planner -> Execution sequentially in one background worker."""
+    run_explore_agent(run_id)
+    db = SessionLocal()
+    try:
+        r = db.get(TestRun, run_id)
+        if not r or r.status != "explored" or r.control_state == "cancelled":
+            return
+    finally:
+        db.close()
+
+    run_test_planner_agent(run_id)
+    db = SessionLocal()
+    try:
+        r = db.get(TestRun, run_id)
+        if not r or r.status != "tests_ready" or r.control_state == "cancelled":
+            return
+    finally:
+        db.close()
+
+    run_execution_agent(run_id)
+
+
 # --- Health & Config ---
 
 @router.get("/health")
@@ -153,7 +184,17 @@ def health_check(db: Session = Depends(get_db)):
 
 @router.get("/dashboard")
 def get_dashboard(db: Session = Depends(get_db)):
-    total_runs = db.query(func.count(TestRun.id)).scalar() or 0
+    state = db.get(DashboardState, 1)
+    run_baseline = state.last_reset_run_id if state else 0
+    log_baseline = state.last_reset_log_id if state else 0
+
+    historical_total_runs = db.query(func.count(TestRun.id)).scalar() or 0
+    total_runs = (
+        db.query(func.count(TestRun.id))
+        .filter(TestRun.id > run_baseline)
+        .scalar()
+        or 0
+    )
     total_cases = db.query(func.count(TestCase.id)).scalar() or 0
     passed_tests = db.query(func.count(TestCase.id)).filter(TestCase.execution_status == "Passed").scalar() or 0
     failed_tests = db.query(func.count(TestCase.id)).filter(TestCase.execution_status == "Failed").scalar() or 0
@@ -172,7 +213,13 @@ def get_dashboard(db: Session = Depends(get_db)):
     )
     success_rate = round((passed_tests / executed) * 100, 1) if executed > 0 else 0.0
 
-    recent_runs_rows = db.query(TestRun).order_by(TestRun.created_at.desc()).limit(10).all()
+    recent_runs_rows = (
+        db.query(TestRun)
+        .filter(TestRun.id > run_baseline)
+        .order_by(TestRun.created_at.desc())
+        .limit(10)
+        .all()
+    )
     recent_runs = []
     history_chart = []
     for r in recent_runs_rows:
@@ -207,12 +254,19 @@ def get_dashboard(db: Session = Depends(get_db)):
         )
     history_chart.reverse()
 
-    recent_logs = db.query(RunLog).order_by(RunLog.timestamp.desc()).limit(12).all()
+    recent_logs = (
+        db.query(RunLog)
+        .filter(RunLog.id > log_baseline)
+        .order_by(RunLog.timestamp.desc())
+        .limit(12)
+        .all()
+    )
     projects = [_project_to_out(db, p) for p in db.query(Project).order_by(Project.updated_at.desc()).limit(6).all()]
 
     return {
         "metrics": {
             "total_runs": total_runs,
+            "historical_total_runs": historical_total_runs,
             "total_cases": total_cases,
             "passed_tests": passed_tests,
             "failed_tests": failed_tests,
@@ -221,6 +275,12 @@ def get_dashboard(db: Session = Depends(get_db)):
             "open_bugs": open_bugs,
             "verified_bugs": verified_bugs,
             "success_rate": success_rate,
+        },
+        "reset_state": {
+            "is_reset": bool(state and state.reset_at),
+            "last_reset_at": state.reset_at.isoformat() if (state and state.reset_at) else None,
+            "last_reset_run_id": run_baseline,
+            "last_reset_log_id": log_baseline,
         },
         "ai_provider": settings.effective_ai_provider,
         "ai_model": settings.effective_ai_model,
@@ -238,6 +298,45 @@ def get_dashboard(db: Session = Depends(get_db)):
             }
             for lg in recent_logs
         ],
+    }
+
+
+@router.post("/dashboard/reset")
+def reset_dashboard(db: Session = Depends(get_db)):
+    """Reset the Overview Total Executions counter and Recent Activity feed.
+
+    Non-destructive: records monotonic ID baselines in dashboard_state so all
+    projects, historical test runs, test cases, bug reports, screenshots, and
+    reports remain preserved and accessible.
+    """
+    max_run_id = db.query(func.max(TestRun.id)).scalar() or 0
+    max_log_id = db.query(func.max(RunLog.id)).scalar() or 0
+    historical_total_runs = db.query(func.count(TestRun.id)).scalar() or 0
+    now = utcnow()
+
+    state = db.get(DashboardState, 1)
+    if state is None:
+        state = DashboardState(
+            id=1,
+            last_reset_run_id=max_run_id,
+            last_reset_log_id=max_log_id,
+            reset_at=now,
+        )
+        db.add(state)
+    else:
+        state.last_reset_run_id = max_run_id
+        state.last_reset_log_id = max_log_id
+        state.reset_at = now
+    db.commit()
+
+    return {
+        "status": "ok",
+        "message": "Dashboard reset successfully. Historical test runs, projects, and bug reports remain preserved.",
+        "reset_at": now.isoformat(),
+        "total_runs": 0,
+        "historical_total_runs": historical_total_runs,
+        "recent_runs_count": 0,
+        "recent_activity_count": 0,
     }
 
 
@@ -324,10 +423,10 @@ def create_test_run(payload: TestRunCreate, db: Session = Depends(get_db)):
         if not project:
             raise HTTPException(status_code=404, detail="Project not found")
     else:
-        if not payload.url or not payload.name or not payload.description:
+        if not payload.url or not payload.name:
             raise HTTPException(
                 status_code=400,
-                detail="Website name, URL, and description are required to start a test run.",
+                detail="Website name and URL are required to start a test run.",
             )
         valid, cleaned_url = validate_target_url(payload.url)
         if not valid:
@@ -335,18 +434,24 @@ def create_test_run(payload: TestRunCreate, db: Session = Depends(get_db)):
         project = Project(
             name=payload.name.strip(),
             url=cleaned_url,
-            description=payload.description.strip(),
+            description=(payload.description or "").strip() or f"Automated QA project for {payload.name.strip()}",
             objective=(payload.objective or "").strip(),
             instructions=(payload.instructions or "").strip(),
         )
         db.add(project)
         db.flush()
 
+    profile = get_depth_profile(payload.testing_depth)
     run = TestRun(
         project_id=project.id,
         status="created",
         current_phase="Ready to Explore",
-        current_action="Waiting to start AI exploration.",
+        current_action=f"Configured for {profile.label}.",
+        testing_depth=profile.key,
+        max_pages_limit=payload.max_pages or profile.max_pages,
+        max_depth_limit=payload.max_depth if payload.max_depth is not None else profile.max_depth,
+        max_tests_limit=payload.max_tests or profile.max_tests,
+        control_state="running",
         progress_percent=0,
         authorization_confirmed=True,
         ai_provider_used=settings.effective_ai_provider,
@@ -356,7 +461,9 @@ def create_test_run(payload: TestRunCreate, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(run)
 
-    if payload.auto_start:
+    if payload.run_all:
+        submit_job(f"runall:{run.id}", _run_full_autonomous_pipeline, run.id)
+    elif payload.auto_start:
         submit_job(f"explore:{run.id}", run_explore_agent, run.id)
 
     return {
@@ -364,8 +471,10 @@ def create_test_run(payload: TestRunCreate, db: Session = Depends(get_db)):
         "project_id": project.id,
         "project_name": project.name,
         "project_url": project.url,
+        "testing_depth": run.testing_depth,
         "status": run.status,
-        "auto_started": payload.auto_start,
+        "auto_started": payload.auto_start or payload.run_all,
+        "run_all": payload.run_all,
     }
 
 
@@ -394,6 +503,14 @@ def get_test_run(run_id: int, db: Session = Depends(get_db)):
         status=run.status,
         current_phase=run.current_phase,
         current_action=run.current_action or "",
+        current_url=run.current_url or "",
+        current_test_code=run.current_test_code or "",
+        completed_steps=run.completed_steps or 0,
+        total_steps=run.total_steps or 0,
+        testing_depth=run.testing_depth or "deep",
+        control_state=run.control_state or "running",
+        exploration_stop_reason=run.exploration_stop_reason or "",
+        navigation_edges=run.navigation_edges or [],
         progress_percent=run.progress_percent,
         authorization_confirmed=run.authorization_confirmed,
         ai_provider_used=run.ai_provider_used or "",
@@ -450,12 +567,64 @@ def start_execute_tests(run_id: int, db: Session = Depends(get_db)):
     cases_count = db.query(func.count(TestCase.id)).filter(TestCase.test_run_id == run_id).scalar() or 0
     if cases_count == 0:
         raise HTTPException(status_code=400, detail="Generate test cases first before executing.")
+    run.control_state = "running"
+    db.commit()
     started = submit_job(f"exec:{run_id}", run_execution_agent, run_id)
     return {
         "run_id": run_id,
         "started": started,
         "message": "Playwright test execution started." if started else "Execution is already in progress.",
     }
+
+
+@router.post("/test-runs/{run_id}/run-all")
+def start_full_pipeline(run_id: int, db: Session = Depends(get_db)):
+    run = db.get(TestRun, run_id)
+    if not run:
+        raise HTTPException(status_code=404, detail="Test run not found")
+    run.control_state = "running"
+    db.commit()
+    started = submit_job(f"runall:{run_id}", _run_full_autonomous_pipeline, run_id)
+    return {
+        "run_id": run_id,
+        "started": started,
+        "message": "Autonomous pipeline (Explore -> Plan -> Execute) started." if started else "Pipeline already running.",
+    }
+
+
+@router.post("/test-runs/{run_id}/pause")
+def pause_test_run(run_id: int, db: Session = Depends(get_db)):
+    run = db.get(TestRun, run_id)
+    if not run:
+        raise HTTPException(status_code=404, detail="Test run not found")
+    if run.status not in ("exploring", "executing", "generating_tests"):
+        raise HTTPException(status_code=400, detail=f"Cannot pause run in status '{run.status}'.")
+    run.control_state = "paused"
+    db.commit()
+    return {"run_id": run_id, "control_state": "paused", "message": "Pause requested — will pause after the current step."}
+
+
+@router.post("/test-runs/{run_id}/resume")
+def resume_test_run(run_id: int, db: Session = Depends(get_db)):
+    run = db.get(TestRun, run_id)
+    if not run:
+        raise HTTPException(status_code=404, detail="Test run not found")
+    run.control_state = "running"
+    db.commit()
+    return {"run_id": run_id, "control_state": "running", "message": "Run resumed."}
+
+
+@router.post("/test-runs/{run_id}/cancel")
+def cancel_test_run(run_id: int, db: Session = Depends(get_db)):
+    run = db.get(TestRun, run_id)
+    if not run:
+        raise HTTPException(status_code=404, detail="Test run not found")
+    run.control_state = "cancelled"
+    if run.status in ("paused", "created"):
+        run.status = "cancelled"
+        run.current_phase = "Cancelled"
+    db.commit()
+    return {"run_id": run_id, "control_state": "cancelled", "message": "Cancellation requested."}
 
 
 @router.get("/test-runs/{run_id}/results", response_model=list[TestResultOut])

@@ -93,14 +93,19 @@ def build_deterministic_test_suite(
     description: str,
     objective: str,
     discovered_pages: list[dict],
+    depth: str = "deep",
 ) -> dict[str, Any]:
     """Explicitly labelled local deterministic test planner used when AI_API_KEY is not set.
 
     Adapts generated test cases strictly to the pages, forms, links, and inputs
-    actually discovered by the Explore Agent.
+    actually discovered by the Explore Agent, scaled by testing depth mode.
     """
+    from app.services.depth_profiles import get_depth_profile
+
+    profile = get_depth_profile(depth)
     base = base_url.rstrip("/")
     page_types = {p["page_type"]: p for p in discovered_pages}
+    product_detail_page = next((p for p in discovered_pages if p["page_type"] == "product_detail"), None)
     all_links = [
         el for p in discovered_pages for el in p.get("elements", []) if el["element_type"] == "link"
     ]
@@ -484,8 +489,11 @@ def build_deterministic_test_suite(
             {
                 "title": "Checkout page renders safely without submitting real payment",
                 "description": "Confirm checkout page loads cleanly and displays form controls without JavaScript errors.",
+                "test_objective": "Verify checkout route loads cleanly without runtime errors (no payment submitted).",
                 "preconditions": "Website is running in synthetic demo mode.",
+                "test_data": {"url": checkout_url},
                 "expected_result": "Checkout form is visible and free of console errors.",
+                "verification_method": "HTTP status check + console error assertion",
                 "expectation_uncertain": False,
                 "priority": "Medium",
                 "category": "Functional testing",
@@ -498,4 +506,182 @@ def build_deterministic_test_suite(
             }
         )
 
-    return {"user_journeys": journeys, "test_cases": tests}
+    # 8. DEEP+ TESTING: Multi-step user journey + state transition + persistence + password toggle
+    if profile.include_multi_step and "catalog" in page_types and "cart" in page_types:
+        prod_url = product_detail_page["url"] if product_detail_page else page_types["catalog"]["url"]
+        cart_url = page_types["cart"]["url"]
+        journeys.append("End-to-End Shopping Journey (Detail → Add → Reload → Cart Persistence)")
+        tests.append(
+            {
+                "title": "Multi-step journey: Product detail → Add to cart → Cart persists after reload",
+                "description": "Open a product detail page, add to cart, verify cart counter updates to 1, open cart, reload page, and confirm item persists.",
+                "test_objective": "Validate end-to-end multi-step state transition and browser storage persistence.",
+                "preconditions": "Product detail and shopping cart pages are reachable.",
+                "test_data": {"quantity": 1, "expected_cart_count": 1},
+                "expected_result": "Cart count updates to 1 and cart remains populated after a full page reload.",
+                "verification_method": "Multi-step state assertion + reload persistence check",
+                "verification_conditions": ["Cart count == 1 after add", "Cart count >= 1 after reload"],
+                "dependencies": ["Catalog & Product Detail reachable"],
+                "expectation_uncertain": False,
+                "priority": "Critical",
+                "category": "Multi-step workflow",
+                "target_url": prod_url,
+                "steps": [
+                    {"action": "navigate", "description": "Open product detail page", "value": prod_url},
+                    {
+                        "action": "click",
+                        "description": "Click Add to Cart button",
+                        "locator_type": "role",
+                        "locator_role": "button",
+                        "locator_value": "Add to Cart",
+                    },
+                    {"action": "assert_cart_count", "description": "Verify cart count incremented to at least 1", "expected": "1"},
+                    {"action": "navigate", "description": "Navigate to shopping cart page", "value": cart_url},
+                    {"action": "reload", "description": "Reload cart page to verify persistence"},
+                    {"action": "assert_cart_count", "description": "Confirm cart count persists after reload", "expected": "1"},
+                ],
+            }
+        )
+
+    if profile.include_state_checks and "login" in page_types:
+        login_url = page_types["login"]["url"]
+        login_btns = [
+            el for el in page_types["login"].get("elements", [])
+            if el["element_type"] == "button" and "show" in (el.get("text") or "").lower()
+        ]
+        if login_btns:
+            tests.append(
+                {
+                    "title": "Login password visibility toggle switches input type",
+                    "description": "Type a synthetic password, click Show, verify input type becomes text, then click Hide.",
+                    "test_objective": "Verify accessible password visibility state transition on the login form.",
+                    "preconditions": "Login page exposes a Show/Hide password button.",
+                    "test_data": {"synthetic_password_length": 10},
+                    "expected_result": "Password input toggles cleanly from type='password' to type='text'.",
+                    "verification_method": "DOM input[type] state verification",
+                    "expectation_uncertain": False,
+                    "priority": "Low",
+                    "category": "State transition testing",
+                    "target_url": login_url,
+                    "steps": [
+                        {"action": "navigate", "description": "Open login page", "value": login_url},
+                        {
+                            "action": "fill",
+                            "description": "Enter synthetic password",
+                            "locator_type": "label",
+                            "locator_value": "Password",
+                            "value": "SamplePw99",
+                        },
+                        {
+                            "action": "click",
+                            "description": "Click Show password toggle",
+                            "locator_type": "role",
+                            "locator_role": "button",
+                            "locator_value": "Show",
+                        },
+                        {
+                            "action": "assert_input_type",
+                            "description": "Confirm password field type changed to text",
+                            "locator_type": "label",
+                            "locator_value": "Password",
+                            "expected": "text",
+                        },
+                    ],
+                }
+            )
+
+    if profile.include_state_checks and "catalog" in page_types and "cart" in page_types:
+        prod_url = page_types["catalog"]["url"]
+        cart_url = page_types["cart"]["url"]
+        tests.append(
+            {
+                "title": "Repeated Add-to-Cart clicks increment cart count accurately",
+                "description": "Click Add to Cart twice on the catalog page and verify cart count reaches at least 2.",
+                "test_objective": "Verify repeated user actions maintain consistent cart state.",
+                "preconditions": "Product catalog has at least one visible Add to Cart button.",
+                "test_data": {"clicks": 2, "expected_min_count": 2},
+                "expected_result": "Cart count increments to 2 after two consecutive clicks.",
+                "verification_method": "State counter assertion",
+                "expectation_uncertain": False,
+                "priority": "High",
+                "category": "State transition testing",
+                "target_url": prod_url,
+                "steps": [
+                    {"action": "navigate", "description": "Open products catalog", "value": prod_url},
+                    {
+                        "action": "click",
+                        "description": "Add first product to cart (1st click)",
+                        "locator_type": "role",
+                        "locator_role": "button",
+                        "locator_value": "Add to Cart",
+                    },
+                    {
+                        "action": "click",
+                        "description": "Add first product to cart again (2nd click)",
+                        "locator_type": "role",
+                        "locator_role": "button",
+                        "locator_value": "Add to Cart",
+                    },
+                    {"action": "assert_cart_count", "description": "Confirm cart count is at least 2", "expected": "2"},
+                    {"action": "navigate", "description": "Open cart to verify state", "value": cart_url},
+                    {"action": "assert_no_404", "description": "Confirm cart page loads cleanly"},
+                ],
+            }
+        )
+
+    # 9. EXHAUSTIVE TESTING: Additional boundary & navigation edge cases
+    if profile.include_exhaustive_edges and "login" in page_types:
+        login_url = page_types["login"]["url"]
+        tests.append(
+            {
+                "title": "Login form rejects whitespace-only email and password",
+                "description": "Submit spaces in both email and password fields and confirm validation rejects submission.",
+                "test_objective": "Verify trimming/boundary handling for whitespace-only credentials.",
+                "preconditions": "User is on the login page.",
+                "test_data": {"email": "   ", "password": "   "},
+                "expected_result": "Form displays required validation error.",
+                "verification_method": "Boundary submission + error text check",
+                "expectation_uncertain": False,
+                "priority": "Medium",
+                "category": "Boundary testing",
+                "target_url": login_url,
+                "steps": [
+                    {"action": "navigate", "description": "Open login page", "value": login_url},
+                    {"action": "fill", "description": "Fill whitespace email", "locator_type": "label", "locator_value": "Email", "value": "   "},
+                    {"action": "fill", "description": "Fill whitespace password", "locator_type": "label", "locator_value": "Password", "value": "   "},
+                    {"action": "click", "description": "Click Sign In", "locator_type": "role", "locator_role": "button", "locator_value": "Sign In"},
+                    {"action": "assert_text", "description": "Verify required validation error", "expected": "required"},
+                ],
+            }
+        )
+
+    if profile.include_exhaustive_edges and "catalog" in page_types:
+        prod_url = page_types["catalog"]["url"]
+        tests.append(
+            {
+                "title": "Browser back navigation returns cleanly from catalog to homepage",
+                "description": "Open homepage, navigate to catalog, press browser back, and verify homepage loads without errors.",
+                "test_objective": "Verify browser history navigation and clean SPA state restoration.",
+                "preconditions": "Homepage and catalog pages are reachable.",
+                "test_data": {"from": f"{base}/", "to": prod_url},
+                "expected_result": "Homepage loads cleanly with no console errors after browser Back.",
+                "verification_method": "Navigation history + console health assertion",
+                "expectation_uncertain": False,
+                "priority": "Low",
+                "category": "Navigation testing",
+                "target_url": f"{base}/",
+                "steps": [
+                    {"action": "navigate", "description": "Open homepage", "value": f"{base}/"},
+                    {"action": "navigate", "description": "Navigate to catalog", "value": prod_url},
+                    {"action": "go_back", "description": "Trigger browser Back navigation"},
+                    {"action": "assert_no_404", "description": "Confirm homepage did not error"},
+                    {"action": "assert_console_clean", "description": "Verify zero console errors"},
+                ],
+            }
+        )
+
+    # Filter depth caps for QUICK scan
+    if not profile.include_boundary:
+        tests = [t for t in tests if t["category"] not in ("Boundary testing", "Edge-case testing")]
+
+    return {"user_journeys": journeys, "test_cases": tests[: profile.max_tests]}

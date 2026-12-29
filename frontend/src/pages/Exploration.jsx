@@ -81,11 +81,11 @@ export function Exploration({ runs, selectedRunId, onSelectRun, onRunsChanged })
   if (!selectedRunId || !run) {
     return (
       <div>
-        <PageHeader title="Exploration" subtitle="Inspect discovered pages, elements, and browser screenshots." />
+        <PageHeader title="Exploration" subtitle="Inspect discovered pages, elements, navigation map, and screenshots." />
         <EmptyState
           icon={Compass}
           title="No test run selected"
-          description="Start a new website test to watch TRUSTCASE AI explore pages and capture screenshots."
+          description="Start a new website test to watch TRUSTCASE AI explore pages and build a site map."
           actionLabel="New Test"
           actionTo="/new-test"
         />
@@ -106,21 +106,14 @@ export function Exploration({ runs, selectedRunId, onSelectRun, onRunsChanged })
 
       <PageHeader
         title="Exploration"
-        subtitle={run.project.url}
+        subtitle={`${run.project.url} · Mode: ${(run.testing_depth || "deep").toUpperCase()}`}
         actions={
           <>
-            <Button
-              variant="secondary"
-              onClick={triggerExplore}
-              disabled={actionBusy || isBusy}
-            >
+            <Button variant="secondary" onClick={triggerExplore} disabled={actionBusy || isBusy}>
               <RefreshCw className={`h-3.5 w-3.5 ${run.status === "exploring" ? "animate-spin" : ""}`} />
               <span>{pages.length > 0 ? "Re-explore" : "Run Explorer"}</span>
             </Button>
-            <Button
-              onClick={triggerPlan}
-              disabled={actionBusy || isBusy || pages.length === 0}
-            >
+            <Button onClick={triggerPlan} disabled={actionBusy || isBusy || pages.length === 0}>
               <span>Generate Test Cases</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </Button>
@@ -132,7 +125,7 @@ export function Exploration({ runs, selectedRunId, onSelectRun, onRunsChanged })
       {run.error_message && <Notification type="error" message={run.error_message} className="mb-5" />}
 
       {/* Minimal status & metrics row */}
-      <div className="grid grid-cols-2 gap-y-5 pb-6 border-b border-[#222633] sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-y-5 pb-5 border-b border-[#222633] sm:grid-cols-4">
         <div className="pr-6 sm:border-r sm:border-[#222633]">
           <div className="mt-1">
             <StatusBadge value={run.status} />
@@ -149,19 +142,22 @@ export function Exploration({ runs, selectedRunId, onSelectRun, onRunsChanged })
         </div>
         <div className="pl-6 sm:pl-6">
           <p className="text-[24px] font-semibold leading-none font-mono text-[#F5F5F7]">
-            {run.progress_percent}%
+            {(run.navigation_edges || []).length}
           </p>
-          <p className="mt-2 text-[12px] text-[#9299A8]">Progress</p>
+          <p className="mt-2 text-[12px] text-[#9299A8]">Navigation Edges</p>
         </div>
       </div>
 
-      {/* Thin progress line */}
-      <div className="mb-6 mt-0 h-[2px] w-full bg-[#181C28]">
+      {/* Thin progress line + Stop Reason */}
+      <div className="h-[2px] w-full bg-[#181C28]">
         <div
           className="h-full bg-[#8875FF] transition-all duration-300"
           style={{ width: `${run.progress_percent}%` }}
         />
       </div>
+      <p className="mb-6 mt-2 text-[12px] text-[#9299A8]">
+        {run.exploration_stop_reason || run.current_action}
+      </p>
 
       {/* Main split: Discovered Pages list + Screenshot Preview */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -192,13 +188,12 @@ export function Exploration({ runs, selectedRunId, onSelectRun, onRunsChanged })
                       <span className="text-[13px] font-medium capitalize text-[#F5F5F7]">
                         {p.page_type.replace(/_/g, " ")}
                       </span>
-                      <span
-                        className={`font-mono text-[11px] ${
-                          p.http_status >= 400 ? "text-[#E45B65]" : "text-[#35B879]"
-                        }`}
-                      >
-                        {p.http_status || "?"}
-                      </span>
+                      <div className="flex items-center gap-2 font-mono text-[11px]">
+                        <span className="text-[#636A79]">d{p.depth ?? 0}</span>
+                        <span className={p.http_status >= 400 ? "text-[#E45B65]" : "text-[#35B879]"}>
+                          {p.http_status || "?"}
+                        </span>
+                      </div>
                     </div>
                     <p className="mt-0.5 truncate text-[11px] text-[#9299A8]">{p.url}</p>
                     <p className="mt-1 text-[11px] text-[#636A79]">
@@ -265,7 +260,28 @@ export function Exploration({ runs, selectedRunId, onSelectRun, onRunsChanged })
         </div>
       </div>
 
-      {/* Minimal Activity Timeline */}
+      {/* Navigation Relationships Map */}
+      {run.navigation_edges?.length > 0 && (
+        <div className="mt-6 rounded-lg border border-[#222633] bg-[#10141D]">
+          <div className="border-b border-[#222633] px-4 py-3">
+            <h2 className="text-[12px] font-medium uppercase tracking-[0.06em] text-[#9299A8]">
+              Navigation Map ({run.navigation_edges.length} edges)
+            </h2>
+          </div>
+          <div className="divide-y divide-[#222633] max-h-52 overflow-y-auto">
+            {run.navigation_edges.slice(0, 24).map((ed, idx) => (
+              <div key={idx} className="flex flex-wrap items-center gap-2 px-4 py-2 text-[11px] font-mono">
+                <span className="text-[#9299A8] truncate max-w-[240px]">{ed.from_url}</span>
+                <span className="text-[#8875FF]">→</span>
+                <span className="text-[#F5F5F7] truncate max-w-[240px]">{ed.to_url}</span>
+                {ed.label && <span className="text-[#636A79]">({ed.label})</span>}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Activity Timeline */}
       <div className="mt-6 rounded-lg border border-[#222633] bg-[#10141D]">
         <div className="border-b border-[#222633] px-4 py-3">
           <h2 className="text-[12px] font-medium uppercase tracking-[0.06em] text-[#9299A8]">

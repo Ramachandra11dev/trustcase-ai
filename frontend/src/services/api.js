@@ -38,7 +38,9 @@ async function request(path, options = {}) {
 
 export const api = {
   health: () => request("/health"),
+  depthProfiles: () => request("/depth-profiles"),
   dashboard: () => request("/dashboard"),
+  resetDashboard: () => request("/dashboard/reset", { method: "POST" }),
   listProjects: () => request("/projects"),
   listRuns: () => request("/test-runs"),
   getRun: (runId) => request(`/test-runs/${runId}`),
@@ -50,6 +52,14 @@ export const api = {
     request(`/test-runs/${runId}/generate-tests`, { method: "POST" }),
   executeRun: (runId) =>
     request(`/test-runs/${runId}/execute`, { method: "POST" }),
+  runAll: (runId) =>
+    request(`/test-runs/${runId}/run-all`, { method: "POST" }),
+  pauseRun: (runId) =>
+    request(`/test-runs/${runId}/pause`, { method: "POST" }),
+  resumeRun: (runId) =>
+    request(`/test-runs/${runId}/resume`, { method: "POST" }),
+  cancelRun: (runId) =>
+    request(`/test-runs/${runId}/cancel`, { method: "POST" }),
   getRunResults: (runId) => request(`/test-runs/${runId}/results`),
   updateTestCase: (id, payload) =>
     request(`/test-cases/${id}`, { method: "PATCH", body: JSON.stringify(payload) }),

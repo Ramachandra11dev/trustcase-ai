@@ -51,8 +51,23 @@ def _ensure_additive_columns() -> None:
         return
 
     additions = {
+        "test_runs": [
+            ("current_url", "VARCHAR(1000) DEFAULT ''"),
+            ("current_test_code", "VARCHAR(50) DEFAULT ''"),
+            ("completed_steps", "INTEGER DEFAULT 0"),
+            ("total_steps", "INTEGER DEFAULT 0"),
+            ("testing_depth", "VARCHAR(30) DEFAULT 'deep'"),
+            ("max_pages_limit", "INTEGER DEFAULT 15"),
+            ("max_depth_limit", "INTEGER DEFAULT 3"),
+            ("max_tests_limit", "INTEGER DEFAULT 16"),
+            ("control_state", "VARCHAR(20) DEFAULT 'running'"),
+            ("exploration_stop_reason", "VARCHAR(300) DEFAULT ''"),
+            ("navigation_edges", "JSON DEFAULT '[]'"),
+        ],
         "discovered_pages": [
             ("aria_snapshot", "TEXT DEFAULT ''"),
+            ("depth", "INTEGER DEFAULT 0"),
+            ("content_hash", "VARCHAR(64) DEFAULT ''"),
         ],
         "discovered_elements": [
             ("is_disabled", "BOOLEAN DEFAULT 0"),
@@ -62,6 +77,10 @@ def _ensure_additive_columns() -> None:
             ("test_objective", "TEXT DEFAULT ''"),
             ("test_data", "JSON DEFAULT '{}'"),
             ("verification_method", "VARCHAR(200) DEFAULT 'DOM & HTTP assertion'"),
+            ("priority_reason", "TEXT DEFAULT ''"),
+            ("dependencies", "JSON DEFAULT '[]'"),
+            ("verification_conditions", "JSON DEFAULT '[]'"),
+            ("is_regression", "BOOLEAN DEFAULT 0"),
         ],
         "test_results": [
             ("attempt_count", "INTEGER DEFAULT 1"),

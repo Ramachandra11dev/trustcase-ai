@@ -191,7 +191,19 @@ export function TestCases({ runs, selectedRunId, onSelectRun, onRunsChanged }) {
                 label: "Test Name",
                 render: (tc) => (
                   <div>
-                    <p className="font-medium text-[#F5F5F7]">{tc.title}</p>
+                    <p className="font-medium text-[#F5F5F7]">
+                      {tc.title}
+                      {tc.is_regression && (
+                        <span className="ml-2 rounded bg-[#19162D] px-1.5 py-0.5 text-[10px] font-medium text-[#8875FF]">
+                          REGRESSION
+                        </span>
+                      )}
+                    </p>
+                    {tc.priority_reason && (
+                      <p className="mt-0.5 text-[11px] text-[#636A79] line-clamp-1">
+                        {tc.priority_reason}
+                      </p>
+                    )}
                     {tc.expectation_uncertain && (
                       <p className="mt-0.5 text-[11px] text-[#D99B43]">
                         Expectation marked for review
@@ -284,6 +296,19 @@ export function TestCases({ runs, selectedRunId, onSelectRun, onRunsChanged }) {
         {inspectCase && (
           <div className="space-y-5 text-[13px]">
             <p className="text-[#9299A8] leading-relaxed">{inspectCase.description}</p>
+            {(inspectCase.test_objective || inspectCase.priority_reason || inspectCase.verification_method) && (
+              <div className="rounded-lg border border-[#222633] bg-[#0D1018] p-3.5 space-y-1.5 text-[12px]">
+                {inspectCase.test_objective && (
+                  <p><span className="text-[#9299A8]">Objective:</span> <span className="text-[#F5F5F7]">{inspectCase.test_objective}</span></p>
+                )}
+                {inspectCase.verification_method && (
+                  <p><span className="text-[#9299A8]">Verification:</span> <span className="text-[#F5F5F7]">{inspectCase.verification_method}</span></p>
+                )}
+                {inspectCase.priority_reason && (
+                  <p><span className="text-[#9299A8]">Priority reason:</span> <span className="text-[#F5F5F7]">{inspectCase.priority_reason}</span></p>
+                )}
+              </div>
+            )}
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="rounded-lg border border-[#222633] bg-[#0D1018] p-3.5">

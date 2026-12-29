@@ -1,6 +1,7 @@
 """ORM model exports."""
 from app.models.entities import (
     BugReport,
+    DashboardState,
     DiscoveredElement,
     DiscoveredPage,
     Project,
@@ -25,4 +26,5 @@ __all__ = [
     "Screenshot",
     "RetestHistory",
     "RunLog",
+    "DashboardState",
 ]

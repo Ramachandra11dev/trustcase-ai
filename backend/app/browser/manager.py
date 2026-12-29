@@ -46,9 +46,12 @@ def browser_session() -> Iterator[tuple[BrowserContext, Page, str]]:
         context = browser.new_context(
             viewport={"width": 1280, "height": 800},
             ignore_https_errors=False,
+            accept_downloads=False,
         )
         context.set_default_timeout(settings.BROWSER_TIMEOUT_MS)
         page = context.new_page()
+        # Safety: automatically close unexpected popup tabs spawned by untrusted sites
+        context.on("page", lambda extra: extra.close() if extra != page else None)
         try:
             yield context, page, engine_name
         finally:

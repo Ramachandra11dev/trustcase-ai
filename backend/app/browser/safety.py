@@ -1,8 +1,11 @@
-"""Browser safety guardrails, URL validation, redaction, and prompt-injection defense."""
+"""Browser safety guardrails, URL/SSRF validation, redaction, and prompt-injection defense."""
 from __future__ import annotations
 
+import ipaddress
 import re
 from urllib.parse import parse_qsl, urlencode, urlparse
+
+from app.config import settings
 
 BLOCKED_SCHEMES = {"file", "javascript", "data", "ftp", "about", "chrome"}
 
@@ -36,8 +39,26 @@ SENSITIVE_FIELD_PATTERNS = re.compile(
 )
 
 
+def _is_restricted_host(hostname: str) -> tuple[bool, str]:
+    """Block cloud metadata endpoints always; optionally block private/loopback when ALLOW_LOCAL_TARGETS=false."""
+    low = hostname.lower().strip("[]")
+    # Always block cloud instance metadata hosts
+    if low in ("169.254.169.254", "metadata.google.internal"):
+        return True, "Access to cloud metadata endpoints is strictly blocked."
+    try:
+        ip = ipaddress.ip_address(low)
+        if ip.is_link_local:
+            return True, "Link-local addresses are blocked by safety policy."
+        if not settings.ALLOW_LOCAL_TARGETS and (ip.is_private or ip.is_loopback or ip.is_reserved):
+            return True, "Private/loopback targets are disabled in this deployment."
+    except ValueError:
+        if not settings.ALLOW_LOCAL_TARGETS and low in ("localhost", "localhost.localdomain"):
+            return True, "Localhost targets are disabled in this deployment."
+    return False, ""
+
+
 def validate_target_url(url: str) -> tuple[bool, str]:
-    """Validate that a target URL uses HTTP(S) and has a valid hostname."""
+    """Validate that a target URL uses HTTP(S), has a valid hostname, and passes safety checks."""
     cleaned = (url or "").strip()
     if not cleaned:
         return False, "Website URL is required."
@@ -46,6 +67,9 @@ def validate_target_url(url: str) -> tuple[bool, str]:
         return False, "Only http:// and https:// URLs are permitted for safety."
     if not parsed.hostname:
         return False, "URL must include a valid hostname (e.g., http://127.0.0.1:3000)."
+    restricted, reason = _is_restricted_host(parsed.hostname)
+    if restricted:
+        return False, reason
     return True, cleaned
 
 

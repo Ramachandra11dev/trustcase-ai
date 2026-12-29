@@ -10,12 +10,13 @@ from playwright.sync_api import Locator, Page, TimeoutError as PlaywrightTimeout
 from sqlalchemy.orm import Session
 
 from app.agents.bug_detection_agent import analyze_and_record_bug
-from app.agents.log_helper import add_run_log, update_run_progress
+from app.agents.log_helper import add_run_log, check_run_control, update_run_progress
 from app.browser.manager import browser_session, save_screenshot
 from app.browser.safety import is_action_blocked, is_same_origin, redact_sensitive, validate_target_url
 from app.config import settings
 from app.database.session import SessionLocal
 from app.models import Project, Screenshot, TestCase, TestResult, TestRun, TestStep
+from app.services.depth_profiles import get_depth_profile
 
 logger = logging.getLogger("trustcase.execute")
 
@@ -89,6 +90,7 @@ def _run_browser_attempt(
     test_case: TestCase,
     *,
     shot_tag: str,
+    max_actions: int | None = None,
 ) -> dict:
     """Run one clean isolated Playwright attempt and return structured outcome + evidence."""
     start_ts = time.monotonic()
@@ -127,7 +129,8 @@ def _run_browser_attempt(
 
             page.on("response", _track_main_response)
 
-            steps = sorted(test_case.steps, key=lambda s: s.step_order)[: settings.MAX_ACTIONS_PER_TEST]
+            action_limit = min(max_actions or settings.MAX_ACTIONS_PER_TEST, 40)
+            steps = sorted(test_case.steps, key=lambda s: s.step_order)[:action_limit]
             for step in steps:
                 blocked, reason = is_action_blocked(f"{step.description} {step.locator_value} {step.value}")
                 if blocked:
@@ -164,6 +167,26 @@ def _run_browser_attempt(
                     last_http_status = resp.status if resp else last_http_status
                     last_url = page.url
                     step_entry["detail"] = f"Loaded {page.url} (HTTP {last_http_status})"
+
+                elif action == "reload":
+                    resp = page.reload(wait_until="domcontentloaded", timeout=settings.BROWSER_TIMEOUT_MS)
+                    try:
+                        page.wait_for_load_state("networkidle", timeout=3000)
+                    except PlaywrightTimeoutError:
+                        pass
+                    last_http_status = resp.status if resp else last_http_status
+                    last_url = page.url
+                    step_entry["detail"] = f"Reloaded {page.url} (HTTP {last_http_status})"
+
+                elif action == "go_back":
+                    resp = page.go_back(wait_until="domcontentloaded", timeout=settings.BROWSER_TIMEOUT_MS)
+                    try:
+                        page.wait_for_load_state("networkidle", timeout=3000)
+                    except PlaywrightTimeoutError:
+                        pass
+                    last_http_status = resp.status if resp else last_http_status
+                    last_url = page.url
+                    step_entry["detail"] = f"Navigated back to {page.url}"
 
                 elif action == "fill":
                     loc = _resolve_locator(page, step)
@@ -276,6 +299,10 @@ def _run_browser_attempt(
                 elif action == "assert_cart_math":
                     sub_loc = page.locator("#cart-subtotal").first
                     tot_loc = page.locator("#cart-total").first
+                    if sub_loc.count() == 0 or tot_loc.count() == 0:
+                        # Generic fallback: look for rows labelled Subtotal / Total
+                        sub_loc = page.locator("xpath=//*[contains(translate(text(),'SUBTOTAL','subtotal'),'subtotal')]/following-sibling::*[1]").first
+                        tot_loc = page.locator("xpath=//*[contains(translate(text(),'TOTAL','total'),'total') and not(contains(translate(text(),'SUBTOTAL','subtotal'),'subtotal'))]/following-sibling::*[1]").first
                     sub_loc.wait_for(state="visible", timeout=5000)
                     tot_loc.wait_for(state="visible", timeout=5000)
                     sub_val = _parse_money(sub_loc.inner_text())
@@ -289,6 +316,29 @@ def _run_browser_attempt(
                             f"but displayed Total is ${tot_val:.2f} (unexpected difference of ${diff:+.2f})."
                         )
                     step_entry["detail"] = f"Cart math verified: Subtotal ${sub_val:.2f} == Total ${tot_val:.2f}."
+
+                elif action == "assert_cart_count":
+                    min_expected = int(re.sub(r"[^0-9]", "", step.expected or step.value or "1") or "1")
+                    badge = page.locator("#cart-count, [data-testid='cart-count'], .cart-count").first
+                    badge.wait_for(state="visible", timeout=5000)
+                    raw_num = re.sub(r"[^0-9]", "", badge.inner_text() or "0") or "0"
+                    actual_count = int(raw_num)
+                    if actual_count < min_expected:
+                        raise AssertionFailure(
+                            f"Expected cart count >= {min_expected}, but observed {actual_count}."
+                        )
+                    step_entry["detail"] = f"Cart count verified: {actual_count} (expected >= {min_expected})."
+
+                elif action == "assert_input_type":
+                    loc = _resolve_locator(page, step)
+                    loc.wait_for(state="visible", timeout=5000)
+                    expected_type = (step.expected or step.value or "text").strip().lower()
+                    actual_type = (loc.get_attribute("type") or "text").strip().lower()
+                    if actual_type != expected_type:
+                        raise AssertionFailure(
+                            f"Expected input '{step.locator_value}' type='{expected_type}', got type='{actual_type}'."
+                        )
+                    step_entry["detail"] = f"Input '{step.locator_value}' type verified as '{actual_type}'."
 
                 elif action == "assert_console_clean":
                     if console_errors:
@@ -388,35 +438,41 @@ def execute_single_test_case(
     test_case.execution_status = "Running"
     db.commit()
 
+    run = db.get(TestRun, run_id)
+    profile = get_depth_profile(run.testing_depth if run else None)
+    max_retries = min(profile.transient_retries, settings.MAX_TRANSIENT_RETRIES + 1)
+    should_verify = profile.verify_bugs and settings.VERIFY_BUG_ON_FAILURE
+
     tag_prefix = "retest" if is_retest else "exec"
     attempt_count = 1
-    outcome = _run_browser_attempt(run_id, base_url, test_case, shot_tag=f"{tag_prefix}_a1")
+    outcome = _run_browser_attempt(
+        run_id, base_url, test_case, shot_tag=f"{tag_prefix}_a1", max_actions=profile.max_actions_per_test
+    )
     total_duration = outcome["duration_ms"]
     original_shot = outcome["screenshot_path"]
 
     # 1. Controlled retry for transient Automation / Environment errors
-    while (
-        outcome["status"] == "Automation Error"
-        and attempt_count <= settings.MAX_TRANSIENT_RETRIES
-    ):
+    while outcome["status"] == "Automation Error" and attempt_count <= max_retries:
         attempt_count += 1
         logger.info("Retrying transient error for %s (attempt %d)", test_case.test_code, attempt_count)
         outcome = _run_browser_attempt(
-            run_id, base_url, test_case, shot_tag=f"{tag_prefix}_retry{attempt_count}"
+            run_id,
+            base_url,
+            test_case,
+            shot_tag=f"{tag_prefix}_retry{attempt_count}",
+            max_actions=profile.max_actions_per_test,
         )
         total_duration += outcome["duration_ms"]
 
     # 2. Bug verification pass before promoting a failure to "Confirmed bug"
     reproduced_count = 1 if outcome["status"] == "Failed" else 0
     verification_attempts = 1
-    if (
-        outcome["status"] == "Failed"
-        and not is_retest
-        and settings.VERIFY_BUG_ON_FAILURE
-    ):
+    if outcome["status"] == "Failed" and not is_retest and should_verify:
         verification_attempts = 2
         logger.info("Verifying failure reproducibility for %s in fresh Chromium context", test_case.test_code)
-        verify_out = _run_browser_attempt(run_id, base_url, test_case, shot_tag="verify")
+        verify_out = _run_browser_attempt(
+            run_id, base_url, test_case, shot_tag="verify", max_actions=profile.max_actions_per_test
+        )
         total_duration += verify_out["duration_ms"]
         if verify_out["status"] == "Failed":
             reproduced_count = 2
@@ -498,19 +554,30 @@ def run_execution_agent(run_id: int) -> None:
             update_run_progress(db, run_id, status="failed", phase="Execution Failed", error_message=msg)
             return
 
+        profile = get_depth_profile(run.testing_depth)
+        max_run_seconds = min(profile.max_run_seconds, settings.MAX_TEST_RUN_SECONDS)
+        total_steps = sum(len(tc.steps) for tc in cases)
+        completed_steps = 0
+        run.control_state = "running"
+        run.total_steps = total_steps
+        run.completed_steps = 0
+        db.commit()
+
         update_run_progress(
             db,
             run_id,
             status="executing",
             phase="Executing Tests in Real Browser",
-            action=f"Starting verified execution of {len(cases)} test case(s)...",
+            action=f"Starting {profile.label} execution of {len(cases)} test case(s) ({total_steps} steps)...",
+            total_steps=total_steps,
+            completed_steps=0,
             progress=5,
         )
         add_run_log(
             db,
             run_id,
             "Execution Agent",
-            f"Starting Playwright execution for {len(cases)} test case(s) (bug verification: {settings.VERIFY_BUG_ON_FAILURE}).",
+            f"Starting Playwright execution for {len(cases)} test case(s) [mode={profile.key}, bug_verify={profile.verify_bugs}].",
             "info",
         )
 
@@ -524,13 +591,25 @@ def run_execution_agent(run_id: int) -> None:
         }
 
         for idx, tc in enumerate(cases, start=1):
-            if time.monotonic() - start_ts > settings.MAX_TEST_RUN_SECONDS:
-                add_run_log(db, run_id, "Execution Agent", "Reached max test run duration limit.", "warning")
+            if check_run_control(db, run_id, "executing") == "cancelled":
+                add_run_log(db, run_id, "Execution Agent", "Execution cancelled by user.", "warning")
+                update_run_progress(
+                    db,
+                    run_id,
+                    status="cancelled",
+                    phase="Cancelled",
+                    action="Execution cancelled by user.",
+                )
+                return
+
+            if time.monotonic() - start_ts > max_run_seconds:
+                add_run_log(db, run_id, "Execution Agent", f"Reached max execution time ({max_run_seconds}s).", "warning")
                 break
 
             pct = int(((idx - 1) / len(cases)) * 90) + 5
             if tc.approval_status == "skipped":
                 tc.execution_status = "Skipped"
+                completed_steps += len(tc.steps)
                 db.add(
                     TestResult(
                         test_run_id=run_id,
@@ -549,10 +628,19 @@ def run_execution_agent(run_id: int) -> None:
                 add_run_log(db, run_id, "Execution Agent", f"Skipped {tc.test_code}: {tc.title}", "info")
                 continue
 
-            update_run_progress(db, run_id, action=f"Running {tc.test_code}: {tc.title}", progress=pct)
+            update_run_progress(
+                db,
+                run_id,
+                action=f"Executing {tc.test_code}: {tc.title}",
+                current_url=tc.target_url or project.url,
+                current_test_code=tc.test_code,
+                completed_steps=completed_steps,
+                progress=pct,
+            )
             add_run_log(db, run_id, "Execution Agent", f"Executing {tc.test_code}: {tc.title}", "info")
 
             res = execute_single_test_case(db, run_id, project.url, tc, is_retest=False)
+            completed_steps += len(tc.steps)
             counts[res.status] = counts.get(res.status, 0) + 1
             lvl = "success" if res.status == "Passed" else ("error" if res.status == "Failed" else "warning")
             add_run_log(
@@ -562,6 +650,7 @@ def run_execution_agent(run_id: int) -> None:
                 f"{tc.test_code} -> {res.verification_class or res.status} ({res.duration_ms}ms, attempts={res.attempt_count}): {res.actual_result[:160]}",
                 lvl,
             )
+            update_run_progress(db, run_id, completed_steps=completed_steps)
 
         elapsed = round(time.monotonic() - start_ts, 2)
         run = db.get(TestRun, run_id)

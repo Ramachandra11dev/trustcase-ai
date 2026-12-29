@@ -1,17 +1,22 @@
 const DOT_COLORS = {
   passed: "bg-[#35B879]",
   verified: "bg-[#35B879]",
+  "verified fixed": "bg-[#35B879]",
   completed: "bg-[#35B879]",
   approved: "bg-[#35B879]",
 
   failed: "bg-[#E45B65]",
   reopened: "bg-[#E45B65]",
+  "still unresolved": "bg-[#E45B65]",
   open: "bg-[#E45B65]",
   critical: "bg-[#E45B65]",
 
   high: "bg-[#D99B43]",
   medium: "bg-[#D99B43]",
   "needs review": "bg-[#D99B43]",
+  "needs investigation": "bg-[#D99B43]",
+  paused: "bg-[#D99B43]",
+  cancelled: "bg-[#636A79]",
   retesting: "bg-[#8875FF]",
   fixed: "bg-[#35B879]",
 

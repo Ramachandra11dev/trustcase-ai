@@ -130,12 +130,20 @@ export function Reports({ runs, selectedRunId, onSelectRun }) {
         </div>
         <div className="pr-5 sm:pl-5">
           <p className="text-[28px] font-semibold leading-none text-[#F5F5F7]">
-            {s.success_rate}%
+            {s.has_executed_data === false ? "—" : `${s.success_rate}%`}
           </p>
           <p className="mt-2 text-[12px] text-[#9299A8]">
-            {s.verified_bugs}/{s.total_bugs} bugs verified
+            {s.confirmed_bugs ?? 0} confirmed · {s.potential_bugs ?? 0} potential
           </p>
         </div>
+      </div>
+
+      {/* Coverage Strip */}
+      <div className="mb-7 flex flex-wrap gap-x-6 gap-y-2 text-[12px] text-[#9299A8]">
+        <span>Pages explored: <strong className="text-[#F5F5F7]">{report.pages_discovered || 0}</strong></span>
+        <span>User journeys: <strong className="text-[#F5F5F7]">{(report.user_journeys || []).length}</strong></span>
+        <span>Automation errors: <strong className="text-[#F5F5F7]">{s.automation_errors || 0}</strong></span>
+        <span>Execution time: <strong className="font-mono text-[#F5F5F7]">{report.duration_seconds}s</strong></span>
       </div>
 
       {/* Minimal Charts */}

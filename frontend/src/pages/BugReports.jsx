@@ -12,7 +12,15 @@ import { EmptyState } from "../components/EmptyState";
 import { LoadingState } from "../components/LoadingState";
 import { Notification } from "../components/Notification";
 
-const STATUS_OPTIONS = ["Open", "Fixed", "Retesting", "Verified", "Reopened"];
+const STATUS_OPTIONS = [
+  "Open",
+  "Fixed",
+  "Retesting",
+  "Verified Fixed",
+  "Still Unresolved",
+  "Needs Investigation",
+  "Reopened",
+];
 
 function formatDate(iso) {
   if (!iso) return "—";

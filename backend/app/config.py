@@ -43,10 +43,12 @@ class Settings:
     # Browser safety, retries & verification limits
     BROWSER_HEADLESS: bool = os.getenv("BROWSER_HEADLESS", "true").lower() == "true"
     BROWSER_TIMEOUT_MS: int = int(os.getenv("BROWSER_TIMEOUT_MS", "10000"))
-    MAX_EXPLORE_PAGES: int = min(int(os.getenv("MAX_EXPLORE_PAGES", "12")), 25)
-    MAX_EXPLORE_SECONDS: int = min(int(os.getenv("MAX_EXPLORE_SECONDS", "90")), 180)
-    MAX_ACTIONS_PER_TEST: int = min(int(os.getenv("MAX_ACTIONS_PER_TEST", "20")), 40)
-    MAX_TEST_RUN_SECONDS: int = min(int(os.getenv("MAX_TEST_RUN_SECONDS", "180")), 300)
+    ALLOW_LOCAL_TARGETS: bool = os.getenv("ALLOW_LOCAL_TARGETS", "true").lower() == "true"
+    API_ACCESS_TOKEN: str = os.getenv("API_ACCESS_TOKEN", "").strip()
+    MAX_EXPLORE_PAGES: int = min(int(os.getenv("MAX_EXPLORE_PAGES", "15")), 25)
+    MAX_EXPLORE_SECONDS: int = min(int(os.getenv("MAX_EXPLORE_SECONDS", "120")), 240)
+    MAX_ACTIONS_PER_TEST: int = min(int(os.getenv("MAX_ACTIONS_PER_TEST", "25")), 40)
+    MAX_TEST_RUN_SECONDS: int = min(int(os.getenv("MAX_TEST_RUN_SECONDS", "240")), 360)
     MAX_TRANSIENT_RETRIES: int = min(int(os.getenv("MAX_TRANSIENT_RETRIES", "1")), 2)
     VERIFY_BUG_ON_FAILURE: bool = os.getenv("VERIFY_BUG_ON_FAILURE", "true").lower() == "true"
 
